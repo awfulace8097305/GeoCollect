@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCollect - Particle Wave Shop</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #000000;
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+            overflow-x: hidden;
+        }
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 30px;
+        }
+        .logo {
+            font-size: 28px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-text {
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .nav-menu {
+            display: flex;
+            gap: 15px;
+        }
+        .nav-item {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        .nav-item.active {
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            color: white;
+            border-color: transparent;
+        }
+        .coins {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+            border-radius: 50px;
+            font-weight: 800;
+        }
+        .shop-header {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 30px;
+        }
+        .region-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid rgba(0, 212, 255, 0.4);
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #00d4ff;
+            margin-bottom: 15px;
+        }
+        .shop-title {
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+        }
+        .shop-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 30px;
+        }
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 600;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff 0%, #7b2ff7 100%);
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .country-card {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 25px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .country-card:hover {
+            border-color: rgba(0, 212, 255, 0.5);
+            box-shadow: 0 15px 50px rgba(0, 212, 255, 0.3);
+        }
+        .country-card.owned {
+            opacity: 0.6;
+        }
+        .flag {
+            font-size: 64px;
+            margin-bottom: 15px;
+            display: block;
+        }
+        .country-name {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .price {
+            color: #ffd700;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .action-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.4);
+        }
+        .action-btn:disabled {
+            background: rgba(255, 255, 255, 0.1);
+            cursor: not-allowed;
+        }
+        .action-btn.owned {
+            background: rgba(16, 185, 129, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo">
+                <span>🌍</span>
+                <span class="logo-text">GeoCollect</span>
+            </div>
+            <div class="nav-menu">
+                <a href="design-5-particle-wave.html" class="nav-item">Map</a>
+                <a href="design-5-quiz.html" class="nav-item">Quiz</a>
+                <a href="design-5-shop.html" class="nav-item active">Shop</a>
+            </div>
+            <div class="coins">🪙 <span id="coins">1250</span></div>
+        </nav>
+        <div class="shop-header">
+            <span class="region-badge">Region 2 of 6</span>
+            <h1 class="shop-title">Europe</h1>
+            <p class="shop-subtitle">Collect all countries to unlock next region</p>
+            <div class="progress-label">
+                <span>Progress</span>
+                <span><strong id="owned">2</strong> / <strong>12</strong> countries</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress" style="width: 17%"></div>
+            </div>
+        </div>
+        <div class="shop-grid" id="shopGrid"></div>
+    </div>
+    <script>
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const particles = [];
+        const particleCount = 100;
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.radius = Math.random() * 2 + 1;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 212, 255, 0.5)';
+                ctx.fill();
+            }
+        }
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(new Particle());
+        }
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+            particles.forEach((p1, i) => {
+                particles.slice(i + 1).forEach(p2 => {
+                    const dx = p1.x - p2.x;
+                    const dy = p1.y - p2.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < 150) {
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.strokeStyle = `rgba(0, 212, 255, ${0.2 * (1 - distance / 150)})`;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                });
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        const countries = [
+            { flag: '🇫🇷', name: 'France', price: 250, owned: false },
+            { flag: '🇩🇪', name: 'Germany', price: 250, owned: false },
+            { flag: '🇮🇹', name: 'Italy', price: 250, owned: true },
+            { flag: '🇪🇸', name: 'Spain', price: 250, owned: false },
+            { flag: '🇬🇧', name: 'UK', price: 250, owned: false },
+            { flag: '🇵🇹', name: 'Portugal', price: 200, owned: true },
+            { flag: '🇳🇱', name: 'Netherlands', price: 200, owned: false },
+            { flag: '🇧🇪', name: 'Belgium', price: 180, owned: false },
+            { flag: '🇨🇭', name: 'Switzerland', price: 220, owned: false },
+            { flag: '🇦🇹', name: 'Austria', price: 200, owned: false },
+            { flag: '🇸🇪', name: 'Sweden', price: 230, owned: false },
+            { flag: '🇳🇴', name: 'Norway', price: 240, owned: false },
+        ];
+        function renderShop() {
+            const grid = document.getElementById('shopGrid');
+            grid.innerHTML = '';
+            countries.forEach((country, index) => {
+                const card = document.createElement('div');
+                card.className = `country-card ${country.owned ? 'owned' : ''}`;
+                card.innerHTML = `
+                    <span class="flag">${country.flag}</span>
+                    <div class="country-name">${country.name}</div>
+                    <div class="price">🪙 ${country.price}</div>
+                    <button class="action-btn ${country.owned ? 'owned' : ''}"
+                            onclick="buyCountry(${index})"
+                            ${country.owned ? 'disabled' : ''}>
+                        ${country.owned ? '✓ Owned' : 'Purchase'}
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+            updateProgress();
+        }
+        function buyCountry(index) {
+            const country = countries[index];
+            const coins = parseInt(document.getElementById('coins').textContent);
+            if (coins >= country.price && !country.owned) {
+                country.owned = true;
+                document.getElementById('coins').textContent = coins - country.price;
+                renderShop();
+            }
+        }
+        function updateProgress() {
+            const owned = countries.filter(c => c.owned).length;
+            document.getElementById('owned').textContent = owned;
+            document.getElementById('progress').style.width = (owned / countries.length * 100) + '%';
+        }
+        renderShop();
+    </script>
+</body>
+</html>

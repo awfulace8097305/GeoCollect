@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCollect - Minimalist Shop</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #fafafa;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .navbar {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+        }
+        .logo { font-size: 24px; font-weight: 700; color: #1a1a1a; display: flex; align-items: center; gap: 12px; }
+        .nav-tabs { display: flex; gap: 8px; background: #f5f5f5; padding: 6px; border-radius: 12px; }
+        .nav-tab {
+            background: transparent; border: none; color: #666; padding: 10px 24px; border-radius: 8px;
+            cursor: pointer; font-weight: 600; font-size: 15px; transition: all 0.2s ease; text-decoration: none;
+        }
+        .nav-tab:hover { color: #1a1a1a; }
+        .nav-tab.active { background: white; color: #1a1a1a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+        .coins-badge {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            padding: 10px 20px; border-radius: 50px; color: #1a1a1a; font-weight: 700; font-size: 16px;
+            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+        }
+        .shop-header {
+            background: white; border-radius: 24px; padding: 40px; margin-bottom: 30px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+        }
+        .region-badge {
+            display: inline-block; padding: 8px 16px; background: #f5f5f5; border-radius: 50px;
+            font-size: 14px; font-weight: 600; color: #666; margin-bottom: 15px;
+        }
+        .shop-title { font-size: 48px; font-weight: 700; color: #1a1a1a; margin-bottom: 15px; }
+        .shop-subtitle { font-size: 18px; color: #666; margin-bottom: 30px; }
+        .progress-label { display: flex; justify-content: space-between; margin-bottom: 10px; color: #666; font-weight: 600; }
+        .progress-bar { width: 100%; height: 12px; background: #f5f5f5; border-radius: 10px; overflow: hidden; }
+        .progress-fill {
+            height: 100%; background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px; transition: width 1s ease;
+        }
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+        .country-card {
+            background: #fafafa; border-radius: 16px; padding: 25px; text-align: center;
+            transition: all 0.3s; cursor: pointer; border: 2px solid transparent;
+        }
+        .country-card:hover {
+            background: white; border-color: #667eea; transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15);
+        }
+        .country-card.owned { opacity: 0.6; }
+        .country-flag { font-size: 64px; margin-bottom: 15px; display: block; }
+        .country-name { color: #1a1a1a; font-weight: 600; font-size: 16px; margin-bottom: 8px; }
+        .country-price { color: #ffd700; font-weight: 700; font-size: 15px; margin-bottom: 15px; }
+        .buy-btn {
+            width: 100%; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none; border-radius: 10px; color: white; font-weight: 600; cursor: pointer; transition: all 0.3s;
+        }
+        .buy-btn:hover { transform: scale(1.02); box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4); }
+        .buy-btn:disabled { background: #e5e5e5; color: #666; cursor: not-allowed; }
+        .buy-btn.owned { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo"><span>🌍</span><span>GeoCollect</span></div>
+            <div class="nav-tabs">
+                <a href="design-3-minimalist-elegant.html" class="nav-tab">🗺️ Map</a>
+                <a href="design-3-quiz.html" class="nav-tab">🧠 Quiz</a>
+                <a href="design-3-shop.html" class="nav-tab active">🛒 Shop</a>
+            </div>
+            <div class="coins-badge">🪙 <span id="coins">1250</span></div>
+        </nav>
+        <div class="shop-header">
+            <span class="region-badge">Region 2 of 6</span>
+            <h1 class="shop-title">🌍 Europe</h1>
+            <p class="shop-subtitle">Collect all countries to unlock next region</p>
+            <div class="progress-label">
+                <span>Progress</span>
+                <span><strong id="owned">2</strong> / <strong>12</strong> countries</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress" style="width: 17%"></div>
+            </div>
+        </div>
+        <div class="shop-grid" id="shopGrid"></div>
+    </div>
+    <script>
+        const countries = [
+            { flag: '🇫🇷', name: 'France', price: 250, owned: false },
+            { flag: '🇩🇪', name: 'Germany', price: 250, owned: false },
+            { flag: '🇮🇹', name: 'Italy', price: 250, owned: true },
+            { flag: '🇪🇸', name: 'Spain', price: 250, owned: false },
+            { flag: '🇬🇧', name: 'UK', price: 250, owned: false },
+            { flag: '🇵🇹', name: 'Portugal', price: 200, owned: true },
+            { flag: '🇳🇱', name: 'Netherlands', price: 200, owned: false },
+            { flag: '🇧🇪', name: 'Belgium', price: 180, owned: false },
+            { flag: '🇨🇭', name: 'Switzerland', price: 220, owned: false },
+            { flag: '🇦🇹', name: 'Austria', price: 200, owned: false },
+            { flag: '🇸🇪', name: 'Sweden', price: 230, owned: false },
+            { flag: '🇳🇴', name: 'Norway', price: 240, owned: false },
+        ];
+        function renderShop() {
+            const grid = document.getElementById('shopGrid');
+            grid.innerHTML = '';
+            countries.forEach((country, index) => {
+                const card = document.createElement('div');
+                card.className = `country-card ${country.owned ? 'owned' : ''}`;
+                card.innerHTML = `
+                    <span class="country-flag">${country.flag}</span>
+                    <div class="country-name">${country.name}</div>
+                    <div class="country-price">🪙 ${country.price}</div>
+                    <button class="buy-btn ${country.owned ? 'owned' : ''}"
+                            onclick="buyCountry(${index})"
+                            ${country.owned ? 'disabled' : ''}>
+                        ${country.owned ? '✓ Owned' : 'Purchase'}
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+            updateProgress();
+        }
+        function buyCountry(index) {
+            const country = countries[index];
+            const coins = parseInt(document.getElementById('coins').textContent);
+            if (coins >= country.price && !country.owned) {
+                country.owned = true;
+                document.getElementById('coins').textContent = coins - country.price;
+                renderShop();
+            }
+        }
+        function updateProgress() {
+            const owned = countries.filter(c => c.owned).length;
+            document.getElementById('owned').textContent = owned;
+            document.getElementById('progress').style.width = (owned / countries.length * 100) + '%';
+        }
+        renderShop();
+    </script>
+</body>
+</html>

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCollect - Design 2: Neon Cyberpunk</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0e27;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated grid background */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(0, 255, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(50px); }
+        }
+
+        /* Glowing orbs */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.3;
+            z-index: 0;
+            animation: float 15s ease-in-out infinite;
+        }
+
+        .orb-1 {
+            width: 300px;
+            height: 300px;
+            background: #00ffff;
+            top: 10%;
+            left: 10%;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: #ff00ff;
+            bottom: 10%;
+            right: 10%;
+            animation-delay: -7s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(50px, 50px); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Neon navbar */
+        .navbar {
+            background: rgba(10, 14, 39, 0.8);
+            border: 2px solid #00ffff;
+            border-radius: 0;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            box-shadow:
+                0 0 20px rgba(0, 255, 255, 0.5),
+                inset 0 0 20px rgba(0, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .navbar::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #00ffff, #ff00ff, #00ffff);
+            z-index: -1;
+            filter: blur(10px);
+            opacity: 0.5;
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: 900;
+            color: #00ffff;
+            text-shadow:
+                0 0 10px #00ffff,
+                0 0 20px #00ffff,
+                0 0 30px #00ffff;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .logo-icon {
+            font-size: 40px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px #00ffff); }
+            50% { transform: scale(1.1); filter: drop-shadow(0 0 20px #00ffff); }
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 2px solid #ff00ff;
+            color: #ff00ff;
+            padding: 12px 28px;
+            cursor: pointer;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 0, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .nav-btn:hover::before {
+            left: 100%;
+        }
+
+        .nav-btn:hover {
+            box-shadow:
+                0 0 20px #ff00ff,
+                inset 0 0 20px rgba(255, 0, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .nav-btn.active {
+            background: #ff00ff;
+            color: #0a0e27;
+            box-shadow: 0 0 30px #ff00ff;
+        }
+
+        .coins-display {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #ffd700;
+            padding: 12px 24px;
+            color: #ffd700;
+            font-weight: 900;
+            font-size: 20px;
+            text-shadow: 0 0 10px #ffd700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        /* Content layout */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        /* Map section */
+        .map-container {
+            background: rgba(10, 14, 39, 0.8);
+            border: 2px solid #00ffff;
+            padding: 30px;
+            position: relative;
+            box-shadow:
+                0 0 30px rgba(0, 255, 255, 0.3),
+                inset 0 0 30px rgba(0, 255, 255, 0.05);
+        }
+
+        .map-container::after {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            pointer-events: none;
+        }
+
+        .map-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .map-title {
+            color: #00ffff;
+            font-size: 24px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .map-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            width: 40px;
+            height: 40px;
+            background: transparent;
+            border: 2px solid #00ffff;
+            color: #00ffff;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: #00ffff;
+            color: #0a0e27;
+            box-shadow: 0 0 20px #00ffff;
+        }
+
+        .map-display {
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1) 0%, rgba(255, 0, 255, 0.1) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 64px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ffff, transparent);
+            box-shadow: 0 0 10px #00ffff;
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .stat-panel {
+            background: rgba(10, 14, 39, 0.8);
+            border: 2px solid #ff00ff;
+            padding: 25px;
+            position: relative;
+            box-shadow:
+                0 0 20px rgba(255, 0, 255, 0.3),
+                inset 0 0 20px rgba(255, 0, 255, 0.05);
+        }
+
+        .stat-panel::before {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            bottom: 5px;
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            pointer-events: none;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .stat-number {
+            color: #ff00ff;
+            font-size: 42px;
+            font-weight: 900;
+            text-shadow: 0 0 15px #ff00ff;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff00ff, #00ffff);
+            box-shadow: 0 0 10px #ff00ff;
+            transition: width 1s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* Shop section */
+        .shop-section {
+            margin-top: 30px;
+        }
+
+        .section-title {
+            color: #00ffff;
+            font-size: 28px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 15px #00ffff;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #00ffff;
+        }
+
+        .country-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        .country-item {
+            background: rgba(10, 14, 39, 0.8);
+            border: 2px solid #00ffff;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .country-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent, rgba(0, 255, 255, 0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .country-item:hover {
+            transform: translateY(-10px);
+            box-shadow:
+                0 0 30px rgba(0, 255, 255, 0.5),
+                inset 0 0 20px rgba(0, 255, 255, 0.1);
+            border-color: #ff00ff;
+        }
+
+        .country-item:hover::before {
+            opacity: 1;
+        }
+
+        .flag-display {
+            font-size: 56px;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 10px rgba(0, 255, 255, 0.5));
+        }
+
+        .country-title {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .price-tag {
+            color: #ffd700;
+            font-weight: 900;
+            font-size: 14px;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        .purchase-btn {
+            margin-top: 15px;
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            border: 2px solid #ff00ff;
+            color: #ff00ff;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .purchase-btn:hover {
+            background: #ff00ff;
+            color: #0a0e27;
+            box-shadow: 0 0 20px #ff00ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo">
+                <span class="logo-icon">🌍</span>
+                <span>GeoCollect</span>
+            </div>
+            <div class="nav-buttons">
+                <button class="nav-btn active">Map</button>
+                <button class="nav-btn">Quiz</button>
+                <button class="nav-btn">Shop</button>
+            </div>
+            <div class="coins-display">
+                🪙 1,250
+            </div>
+        </nav>
+
+        <div class="main-content">
+            <div class="map-container">
+                <div class="map-header">
+                    <div class="map-title">World Map</div>
+                    <div class="map-controls">
+                        <button class="control-btn">+</button>
+                        <button class="control-btn">−</button>
+                        <button class="control-btn">⌂</button>
+                    </div>
+                </div>
+                <div class="map-display">
+                    <div class="scan-line"></div>
+                    🗺️
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="stat-panel">
+                    <div class="stat-label">Countries</div>
+                    <div class="stat-number">47/194</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 24%"></div>
+                    </div>
+                </div>
+
+                <div class="stat-panel">
+                    <div class="stat-label">Region</div>
+                    <div class="stat-number">📍 EU</div>
+                </div>
+
+                <div class="stat-panel">
+                    <div class="stat-label">High Score</div>
+                    <div class="stat-number">🏆 28</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="shop-section">
+            <div class="section-title">Available Countries</div>
+            <div class="country-grid">
+                <div class="country-item">
+                    <div class="flag-display">🇫🇷</div>
+                    <div class="country-title">France</div>
+                    <div class="price-tag">🪙 250</div>
+                    <button class="purchase-btn">Acquire</button>
+                </div>
+                <div class="country-item">
+                    <div class="flag-display">🇩🇪</div>
+                    <div class="country-title">Germany</div>
+                    <div class="price-tag">🪙 250</div>
+                    <button class="purchase-btn">Acquire</button>
+                </div>
+                <div class="country-item">
+                    <div class="flag-display">🇮🇹</div>
+                    <div class="country-title">Italy</div>
+                    <div class="price-tag">🪙 250</div>
+                    <button class="purchase-btn">Acquire</button>
+                </div>
+                <div class="country-item">
+                    <div class="flag-display">🇪🇸</div>
+                    <div class="country-title">Spain</div>
+                    <div class="price-tag">🪙 250</div>
+                    <button class="purchase-btn">Acquire</button>
+                </div>
+                <div class="country-item">
+                    <div class="flag-display">🇬🇧</div>
+                    <div class="country-title">UK</div>
+                    <div class="price-tag">🪙 250</div>
+                    <button class="purchase-btn">Acquire</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "magic-ui": {
+      "command": "node",
+      "args": ["/Users/aaroncheng1/Documents/mcp-magic-ui/dist/index.js"]
+    }
+  }
+}

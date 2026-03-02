@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCollect - Design Gallery</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+            color: white;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .title {
+            font-size: 64px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+        }
+
+        .subtitle {
+            font-size: 24px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .designs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 40px;
+        }
+
+        .design-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            transition: all 0.3s;
+        }
+
+        .design-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(99, 102, 241, 0.5);
+            box-shadow: 0 20px 60px rgba(99, 102, 241, 0.3);
+        }
+
+        .design-number {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.5);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .design-name {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .design-description {
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .links-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .link-btn {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: white;
+            text-decoration: none;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: block;
+        }
+
+        .link-btn:hover {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            border-color: transparent;
+            transform: scale(1.05);
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status.complete {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .status.partial {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+        }
+
+        .note {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 16px;
+            padding: 30px;
+            margin-top: 40px;
+            text-align: center;
+        }
+
+        .note-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #a5b4fc;
+        }
+
+        .note-text {
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🌍 GeoCollect Design Gallery</h1>
+            <p class="subtitle">Explore 6 unique design styles with Map, Quiz, and Shop views</p>
+        </div>
+
+        <div class="designs-grid">
+            <!-- Design 1 -->
+            <div class="design-card">
+                <div class="design-number">Design 01</div>
+                <h2 class="design-name">Glassmorphism <span class="status complete">✓ Complete</span></h2>
+                <p class="design-description">
+                    Frosted glass effects with purple gradients and floating particles. Elegant and modern aesthetic.
+                </p>
+                <div class="links-grid">
+                    <a href="design-1-glassmorphism.html" class="link-btn">🗺️ Map</a>
+                    <a href="design-1-quiz.html" class="link-btn">🧠 Quiz</a>
+                    <a href="design-1-shop.html" class="link-btn">🛒 Shop</a>
+                </div>
+            </div>
+
+            <!-- Design 2 -->
+            <div class="design-card">
+                <div class="design-number">Design 02</div>
+                <h2 class="design-name">Neon Cyberpunk <span class="status complete">✓ Complete</span></h2>
+                <p class="design-description">
+                    Futuristic neon borders, grid backgrounds, and cyan/magenta color scheme. Retro-futuristic vibes.
+                </p>
+                <div class="links-grid">
+                    <a href="design-2-neon-cyberpunk.html" class="link-btn">🗺️ Map</a>
+                    <a href="design-2-quiz.html" class="link-btn">🧠 Quiz</a>
+                    <a href="design-2-shop.html" class="link-btn">🛒 Shop</a>
+                </div>
+            </div>
+
+            <!-- Design 3 -->
+            <div class="design-card">
+                <div class="design-number">Design 03</div>
+                <h2 class="design-name">Minimalist Elegant <span class="status complete">✓ Complete</span></h2>
+                <p class="design-description">
+                    Clean white cards, subtle shadows, and smooth animations. Apple-inspired minimalism.
+                </p>
+                <div class="links-grid">
+                    <a href="design-3-minimalist-elegant.html" class="link-btn">🗺️ Map</a>
+                    <a href="design-3-quiz.html" class="link-btn">🧠 Quiz</a>
+                    <a href="design-3-shop.html" class="link-btn">🛒 Shop</a>
+                </div>
+            </div>
+
+            <!-- Design 4 -->
+            <div class="design-card">
+                <div class="design-number">Design 04</div>
+                <h2 class="design-name">Magic Spotlight <span class="status complete">✓ Complete</span></h2>
+                <p class="design-description">
+                    Mouse-following spotlight effects, rotating borders, and shimmer animations. Interactive magic.
+                </p>
+                <div class="links-grid">
+                    <a href="design-4-magic-spotlight.html" class="link-btn">🗺️ Map</a>
+                    <a href="quiz.html" class="link-btn">🧠 Quiz</a>
+                    <a href="shop.html" class="link-btn">🛒 Shop</a>
+                </div>
+            </div>
+
+            <!-- Design 5 -->
+            <div class="design-card">
+                <div class="design-number">Design 05</div>
+                <h2 class="design-name">Particle Wave <span class="status complete">✓ Complete</span></h2>
+                <p class="design-description">
+                    Animated particle networks, flowing waves, and connected dots. Dynamic and alive.
+                </p>
+                <div class="links-grid">
+                    <a href="design-5-particle-wave.html" class="link-btn">🗺️ Map</a>
+                    <a href="design-5-quiz.html" class="link-btn">🧠 Quiz</a>
+                    <a href="design-5-shop.html" class="link-btn">🛒 Shop</a>
+                </div>
+            </div>
+
+            <!-- Design 6 -->
+            <div class="design-card">
+                <div class="design-number">Design 06</div>
+                <h2 class="design-name">Gradient Mesh <span class="status complete">✓ Complete</span></h2>
+                <p class="design-description">
+                    Floating gradient orbs, animated mesh backgrounds, and vibrant colors. Dreamy and fluid.
+                </p>
+                <div class="links-grid">
+                    <a href="design-6-gradient-mesh.html" class="link-btn">🗺️ Map</a>
+                    <a href="design-6-quiz.html" class="link-btn">🧠 Quiz</a>
+                    <a href="design-6-shop.html" class="link-btn">🛒 Shop</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="note">
+            <div class="note-title">🎉 All Designs Complete!</div>
+            <div class="note-text">
+                <strong>✓ All 6 designs now have fully working Map, Quiz, and Shop pages!</strong><br><br>
+                Each design features:<br>
+                • Functional quiz with scoring and coin rewards<br>
+                • Working shop with purchase system and progress tracking<br>
+                • Unique visual style and animations<br>
+                • Smooth navigation between all pages<br><br>
+                Click any link above to explore the designs!
+            </div>
+        </div>
+    </div>
+</body>
+</html>

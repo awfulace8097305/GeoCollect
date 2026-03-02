@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCollect - Particle Wave Quiz</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #000000;
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+            overflow-x: hidden;
+        }
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        .logo {
+            font-size: 28px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-text {
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .nav-menu {
+            display: flex;
+            gap: 15px;
+        }
+        .nav-item {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        .nav-item.active {
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            color: white;
+            border-color: transparent;
+        }
+        .coins {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+            border-radius: 50px;
+            font-weight: 800;
+            box-shadow: 0 4px 20px rgba(255, 215, 0, 0.4);
+        }
+        .quiz-box {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .quiz-title {
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .quiz-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .score-box {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+        .score-label {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .score-value {
+            font-size: 32px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .question-area {
+            margin-bottom: 30px;
+        }
+        .category-tag {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid rgba(0, 212, 255, 0.4);
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #00d4ff;
+            margin-bottom: 20px;
+        }
+        .flag-display {
+            font-size: 100px;
+            text-align: center;
+            margin: 30px 0;
+        }
+        .question-text {
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .answers-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .answer-btn {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .answer-btn:hover {
+            border-color: rgba(0, 212, 255, 0.5);
+            box-shadow: 0 10px 40px rgba(0, 212, 255, 0.3);
+        }
+        .answer-btn.correct {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-color: #10b981;
+        }
+        .answer-btn.wrong {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            border-color: #ef4444;
+        }
+        .start-screen {
+            text-align: center;
+            padding: 60px 40px;
+        }
+        .big-icon {
+            font-size: 120px;
+            margin-bottom: 30px;
+            filter: drop-shadow(0 0 20px rgba(0, 212, 255, 0.5));
+        }
+        .big-title {
+            font-size: 56px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+        .description {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+        .start-btn {
+            padding: 18px 48px;
+            background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 40px rgba(0, 212, 255, 0.5);
+        }
+        .final-score {
+            font-size: 72px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+        }
+        .coins-earned {
+            font-size: 24px;
+            color: #ffd700;
+            font-weight: 700;
+            margin-bottom: 40px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo">
+                <span>🌍</span>
+                <span class="logo-text">GeoCollect</span>
+            </div>
+            <div class="nav-menu">
+                <a href="design-5-particle-wave.html" class="nav-item">Map</a>
+                <a href="design-5-quiz.html" class="nav-item active">Quiz</a>
+                <a href="design-5-shop.html" class="nav-item">Shop</a>
+            </div>
+            <div class="coins">🪙 <span id="coins">1250</span></div>
+        </nav>
+        <div class="quiz-box">
+            <div id="startScreen" class="start-screen">
+                <div class="big-icon">🧠</div>
+                <h1 class="big-title">Geography Quiz</h1>
+                <p class="description">
+                    Test your knowledge!<br>
+                    Earn coins for correct answers.<br>
+                    One mistake ends the game!
+                </p>
+                <button class="start-btn" onclick="startQuiz()">Start Quiz</button>
+            </div>
+            <div id="quizScreen" class="hidden">
+                <h2 class="quiz-title">Quiz Mode</h2>
+                <p class="quiz-subtitle">Answer correctly to continue</p>
+                <div class="score-grid">
+                    <div class="score-box">
+                        <div class="score-label">Score</div>
+                        <div class="score-value" id="currentScore">0</div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-label">High Score</div>
+                        <div class="score-value">28</div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-label">Question</div>
+                        <div class="score-value" id="questionNum">1</div>
+                    </div>
+                </div>
+                <div class="question-area">
+                    <span class="category-tag">Capital City</span>
+                    <div class="flag-display">🇫🇷</div>
+                    <h3 class="question-text">Which country has the capital Paris?</h3>
+                </div>
+                <div class="answers-grid">
+                    <button class="answer-btn" onclick="checkAnswer(0)">France</button>
+                    <button class="answer-btn" onclick="checkAnswer(1)">Belgium</button>
+                    <button class="answer-btn" onclick="checkAnswer(2)">Switzerland</button>
+                    <button class="answer-btn" onclick="checkAnswer(3)">Luxembourg</button>
+                </div>
+            </div>
+            <div id="endScreen" class="hidden start-screen">
+                <div class="big-icon">🏆</div>
+                <h1 class="big-title">Quiz Complete!</h1>
+                <div class="final-score" id="finalScore">0</div>
+                <div class="coins-earned" id="coinsEarned">+0 Coins! 🪙</div>
+                <button class="start-btn" onclick="startQuiz()">Play Again</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const particles = [];
+        const particleCount = 100;
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.radius = Math.random() * 2 + 1;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 212, 255, 0.5)';
+                ctx.fill();
+            }
+        }
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(new Particle());
+        }
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+            particles.forEach((p1, i) => {
+                particles.slice(i + 1).forEach(p2 => {
+                    const dx = p1.x - p2.x;
+                    const dy = p1.y - p2.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < 150) {
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.strokeStyle = `rgba(0, 212, 255, ${0.2 * (1 - distance / 150)})`;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                });
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        let score = 0;
+        let questionIndex = 0;
+        const correctAnswerIndex = 0;
+        function startQuiz() {
+            score = 0;
+            questionIndex = 0;
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            updateScore();
+        }
+        function checkAnswer(index) {
+            const buttons = document.querySelectorAll('.answer-btn');
+            buttons.forEach(btn => btn.disabled = true);
+            if (index === correctAnswerIndex) {
+                buttons[index].classList.add('correct');
+                score++;
+                setTimeout(() => {
+                    buttons[index].classList.remove('correct');
+                    buttons.forEach(btn => btn.disabled = false);
+                    nextQuestion();
+                }, 1000);
+            } else {
+                buttons[index].classList.add('wrong');
+                buttons[correctAnswerIndex].classList.add('correct');
+                setTimeout(endQuiz, 1500);
+            }
+        }
+        function nextQuestion() {
+            questionIndex++;
+            updateScore();
+        }
+        function updateScore() {
+            document.getElementById('currentScore').textContent = score;
+            document.getElementById('questionNum').textContent = questionIndex + 1;
+        }
+        function endQuiz() {
+            const coinsEarned = score * 5;
+            const currentCoins = parseInt(document.getElementById('coins').textContent);
+            document.getElementById('coins').textContent = currentCoins + coinsEarned;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('coinsEarned').textContent = `+${coinsEarned} Coins! 🪙`;
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

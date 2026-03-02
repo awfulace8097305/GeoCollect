@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__magic-ui__get_all_components",
+      "mcp__magic-ui__get_component_by_path",
+      "Bash(python3:*)",
+      "Bash(open:*)",
+      "Bash(ls:*)"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "magic-ui"
+  ]
+}

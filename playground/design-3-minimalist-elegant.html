@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCollect - Design 3: Minimalist Elegant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #fafafa;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Minimalist navbar */
+        .navbar {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a1a;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 32px;
+            transition: transform 0.3s ease;
+        }
+
+        .logo:hover .logo-icon {
+            transform: rotate(180deg);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            background: #f5f5f5;
+            padding: 6px;
+            border-radius: 12px;
+        }
+
+        .nav-tab {
+            background: transparent;
+            border: none;
+            color: #666;
+            padding: 10px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-tab:hover {
+            color: #1a1a1a;
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: #1a1a1a;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .coins-badge {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            padding: 10px 20px;
+            border-radius: 50px;
+            color: #1a1a1a;
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+        }
+
+        /* Hero section */
+        .hero-section {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 40px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+        }
+
+        .hero-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .hero-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .hero-subtitle {
+            color: #666;
+            font-size: 16px;
+            margin-top: 8px;
+        }
+
+        .view-controls {
+            display: flex;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            width: 44px;
+            height: 44px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn:hover {
+            background: #e5e5e5;
+            transform: translateY(-2px);
+        }
+
+        .icon-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Map container */
+        .map-wrapper {
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .map-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.2) 0%, transparent 50%);
+        }
+
+        /* Stats grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-icon {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 20px;
+        }
+
+        .stat-label {
+            color: #999;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            color: #1a1a1a;
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .stat-bar {
+            width: 100%;
+            height: 6px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .stat-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Countries section */
+        .countries-section {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .section-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .filter-btn {
+            background: #f5f5f5;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            color: #666;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn:hover {
+            background: #e5e5e5;
+        }
+
+        .filter-btn.active {
+            background: #1a1a1a;
+            color: white;
+        }
+
+        .countries-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .country-card {
+            background: #fafafa;
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .country-card:hover {
+            background: white;
+            border-color: #667eea;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15);
+        }
+
+        .flag-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            display: block;
+            transition: transform 0.3s ease;
+        }
+
+        .country-card:hover .flag-icon {
+            transform: scale(1.1);
+        }
+
+        .country-name {
+            color: #1a1a1a;
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .country-region {
+            color: #999;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .country-price {
+            color: #ffd700;
+            font-weight: 700;
+            font-size: 15px;
+            margin-bottom: 16px;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        .action-btn.owned {
+            background: #e5e5e5;
+            color: #666;
+            cursor: default;
+        }
+
+        .action-btn.owned:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Floating action button */
+        .fab {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 12px 32px rgba(102, 126, 234, 0.5);
+        }
+
+        /* Smooth animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .country-card {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .country-card:nth-child(1) { animation-delay: 0.05s; }
+        .country-card:nth-child(2) { animation-delay: 0.1s; }
+        .country-card:nth-child(3) { animation-delay: 0.15s; }
+        .country-card:nth-child(4) { animation-delay: 0.2s; }
+        .country-card:nth-child(5) { animation-delay: 0.25s; }
+        .country-card:nth-child(6) { animation-delay: 0.3s; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo">
+                <span class="logo-icon">🌍</span>
+                <span>GeoCollect</span>
+            </div>
+            <div class="nav-tabs">
+                <button class="nav-tab active">🗺️ Map</button>
+                <button class="nav-tab">🧠 Quiz</button>
+                <button class="nav-tab">🛒 Shop</button>
+            </div>
+            <div class="coins-badge">
+                🪙 1,250
+            </div>
+        </nav>
+
+        <div class="hero-section">
+            <div class="hero-header">
+                <div>
+                    <div class="hero-title">Explore the World</div>
+                    <div class="hero-subtitle">Collect countries and expand your knowledge</div>
+                </div>
+                <div class="view-controls">
+                    <button class="icon-btn">+</button>
+                    <button class="icon-btn">−</button>
+                    <button class="icon-btn">⌂</button>
+                </div>
+            </div>
+            <div class="map-wrapper">
+                🗺️
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🌍</div>
+                <div class="stat-label">Countries Collected</div>
+                <div class="stat-value">47 / 194</div>
+                <div class="stat-bar">
+                    <div class="stat-bar-fill" style="width: 24%"></div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">📍</div>
+                <div class="stat-label">Current Region</div>
+                <div class="stat-value">Europe</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">🏆</div>
+                <div class="stat-label">Quiz High Score</div>
+                <div class="stat-value">28</div>
+            </div>
+        </div>
+
+        <div class="countries-section">
+            <div class="section-header">
+                <div class="section-title">Available Countries</div>
+                <div class="filter-tabs">
+                    <button class="filter-btn active">All</button>
+                    <button class="filter-btn">Europe</button>
+                    <button class="filter-btn">Asia</button>
+                    <button class="filter-btn">Africa</button>
+                </div>
+            </div>
+
+            <div class="countries-grid">
+                <div class="country-card">
+                    <span class="flag-icon">🇫🇷</span>
+                    <div class="country-name">France</div>
+                    <div class="country-region">Western Europe</div>
+                    <div class="country-price">🪙 250</div>
+                    <button class="action-btn">Purchase</button>
+                </div>
+
+                <div class="country-card">
+                    <span class="flag-icon">🇩🇪</span>
+                    <div class="country-name">Germany</div>
+                    <div class="country-region">Central Europe</div>
+                    <div class="country-price">🪙 250</div>
+                    <button class="action-btn">Purchase</button>
+                </div>
+
+                <div class="country-card">
+                    <span class="flag-icon">🇮🇹</span>
+                    <div class="country-name">Italy</div>
+                    <div class="country-region">Southern Europe</div>
+                    <div class="country-price">🪙 250</div>
+                    <button class="action-btn">Purchase</button>
+                </div>
+
+                <div class="country-card">
+                    <span class="flag-icon">🇪🇸</span>
+                    <div class="country-name">Spain</div>
+                    <div class="country-region">Southern Europe</div>
+                    <div class="country-price">🪙 250</div>
+                    <button class="action-btn">Purchase</button>
+                </div>
+
+                <div class="country-card">
+                    <span class="flag-icon">🇬🇧</span>
+                    <div class="country-name">United Kingdom</div>
+                    <div class="country-region">Northern Europe</div>
+                    <div class="country-price">🪙 250</div>
+                    <button class="action-btn">Purchase</button>
+                </div>
+
+                <div class="country-card">
+                    <span class="flag-icon">🇵🇹</span>
+                    <div class="country-name">Portugal</div>
+                    <div class="country-region">Western Europe</div>
+                    <div class="country-price">🪙 200</div>
+                    <button class="action-btn owned">✓ Owned</button>
+                </div>
+            </div>
+        </div>
+
+        <button class="fab">🎮</button>
+    </div>
+</body>
+</html>

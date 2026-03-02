@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import { Toaster } from 'react-hot-toast';
+import useGameStore from './store/gameStore';
+import WorldMap from './components/WorldMap';
+import ShopView from './components/ShopView';
+import QuizView from './components/QuizView';
+
+function App() {
+  const { coins, currentView, setView, clearData } = useGameStore();
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+
+  const handlePlayClick = () => {
+    setView('quiz');
+  };
+
+  const handleClearData = () => {
+    clearData();
+    setShowClearConfirm(false);
+  };
+
+  return (
+    <>
+      <Toaster
+        position="bottom-center"
+        toastOptions={{
+          style: {
+            background: '#151c2f',
+            color: '#e2e8f0',
+            border: '1px solid rgba(255,255,255,0.1)'
+          }
+        }}
+      />
+      <nav className="navbar">
+        <div className="navbar-brand" onClick={() => setView('dashboard')}>
+          <span className="globe-icon">🌍</span>
+          GeoCollect
+        </div>
+
+        <div className="navbar-nav">
+          <button
+            className={`nav-btn ${currentView === 'dashboard' ? 'active' : ''}`}
+            onClick={() => setView('dashboard')}
+          >
+            🗺️ <span>Map</span>
+          </button>
+          <button
+            className={`nav-btn ${currentView === 'quiz' ? 'active' : ''}`}
+            onClick={handlePlayClick}
+          >
+            🧠 <span>Play</span>
+          </button>
+          <button
+            className={`nav-btn ${currentView === 'shop' ? 'active' : ''}`}
+            onClick={() => setView('shop')}
+          >
+            🛒 <span>Shop</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="coin-display">
+            <span className="coin-icon">🪙</span>
+            {coins.toLocaleString()}
+          </div>
+          <button
+            className="clear-data-btn"
+            onClick={() => setShowClearConfirm(true)}
+            title="Clear all saved data (dev)"
+          >
+            🗑️
+          </button>
+        </div>
+      </nav>
+
+      <main className="main-content">
+        <WorldMap />
+
+        {currentView === 'shop' && (
+          <div className="overlay-wrapper" onClick={() => setView('dashboard')}>
+            <ShopView />
+          </div>
+        )}
+
+        {currentView === 'quiz' && (
+          <div className="overlay-wrapper" onClick={() => setView('dashboard')}>
+            <QuizView />
+          </div>
+        )}
+      </main>
+
+      {/* Clear data confirmation modal */}
+      {showClearConfirm && (
+        <div className="modal-overlay" onClick={() => setShowClearConfirm(false)}>
+          <div className="modal-card" onClick={e => e.stopPropagation()}>
+            <div className="modal-icon">⚠️</div>
+            <h3 className="modal-title">Reset All Progress?</h3>
+            <p className="modal-desc">
+              This will clear all collected countries, coins, and quiz history. This cannot be undone.
+            </p>
+            <div className="modal-btns">
+              <button className="btn-danger" onClick={handleClearData}>
+                Reset Everything
+              </button>
+              <button className="btn-secondary" onClick={() => setShowClearConfirm(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default App;

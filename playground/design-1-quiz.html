@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCollect - Glassmorphism Quiz</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: float 20s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(100px); opacity: 0; }
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Glassmorphism navbar */
+        .navbar {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 800;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            text-decoration: none;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+
+        .coins-display {
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 50px;
+            color: #ffd700;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        /* Quiz Container */
+        .quiz-box {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .quiz-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .quiz-title {
+            font-size: 48px;
+            font-weight: 900;
+            color: white;
+            margin-bottom: 15px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .quiz-subtitle {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Score Display */
+        .score-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .score-item {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .score-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .score-number {
+            font-size: 32px;
+            font-weight: 800;
+            color: white;
+        }
+
+        /* Question Area */
+        .question-area {
+            margin-bottom: 30px;
+        }
+
+        .category-tag {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .flag-display {
+            font-size: 100px;
+            text-align: center;
+            margin: 30px 0;
+            filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.3));
+        }
+
+        .question-text {
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        /* Answer Grid */
+        .answer-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .answer-btn {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .answer-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .answer-btn.correct {
+            background: rgba(16, 185, 129, 0.8);
+            border-color: #10b981;
+            animation: pulse 0.5s;
+        }
+
+        .answer-btn.wrong {
+            background: rgba(239, 68, 68, 0.8);
+            border-color: #ef4444;
+            animation: shake 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Start/End Screens */
+        .screen-center {
+            text-align: center;
+            padding: 60px 40px;
+        }
+
+        .big-icon {
+            font-size: 120px;
+            margin-bottom: 30px;
+            filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.5));
+        }
+
+        .big-title {
+            font-size: 56px;
+            font-weight: 900;
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .description {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .action-btn {
+            padding: 18px 48px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(102, 126, 234, 0.5);
+        }
+
+        .final-score {
+            font-size: 72px;
+            font-weight: 900;
+            color: #ffd700;
+            margin: 20px 0;
+            text-shadow: 0 4px 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .coins-earned {
+            font-size: 24px;
+            color: #ffd700;
+            font-weight: 700;
+            margin-bottom: 40px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo">
+                <span>🌍</span>
+                <span>GeoCollect</span>
+            </div>
+            <div class="nav-buttons">
+                <a href="design-1-glassmorphism.html" class="nav-btn">🗺️ Map</a>
+                <a href="design-1-quiz.html" class="nav-btn active">🧠 Quiz</a>
+                <a href="design-1-shop.html" class="nav-btn">🛒 Shop</a>
+            </div>
+            <div class="coins-display">
+                🪙 <span id="coins">1250</span>
+            </div>
+        </nav>
+
+        <div class="quiz-box">
+            <!-- Start Screen -->
+            <div id="startScreen" class="screen-center">
+                <div class="big-icon">🧠</div>
+                <h1 class="big-title">Geography Quiz</h1>
+                <p class="description">
+                    Test your knowledge of world geography!<br>
+                    Answer correctly to earn coins.<br>
+                    One wrong answer ends the game!
+                </p>
+                <button class="action-btn" onclick="startQuiz()">Start Quiz</button>
+            </div>
+
+            <!-- Quiz Screen -->
+            <div id="quizScreen" class="hidden">
+                <div class="quiz-header">
+                    <h2 class="quiz-title">🌍 Quiz Mode</h2>
+                    <p class="quiz-subtitle">Answer as many as you can!</p>
+                </div>
+
+                <div class="score-row">
+                    <div class="score-item">
+                        <div class="score-label">Score</div>
+                        <div class="score-number" id="currentScore">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">High Score</div>
+                        <div class="score-number">28</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Question</div>
+                        <div class="score-number" id="questionNum">1</div>
+                    </div>
+                </div>
+
+                <div class="question-area">
+                    <span class="category-tag" id="category">🏛️ Capital City</span>
+                    <div class="flag-display" id="flag">🇫🇷</div>
+                    <h3 class="question-text" id="question">Which country has the capital Paris?</h3>
+                </div>
+
+                <div class="answer-grid" id="answers">
+                    <button class="answer-btn" onclick="checkAnswer(0)">France</button>
+                    <button class="answer-btn" onclick="checkAnswer(1)">Belgium</button>
+                    <button class="answer-btn" onclick="checkAnswer(2)">Switzerland</button>
+                    <button class="answer-btn" onclick="checkAnswer(3)">Luxembourg</button>
+                </div>
+            </div>
+
+            <!-- End Screen -->
+            <div id="endScreen" class="hidden screen-center">
+                <div class="big-icon">🏆</div>
+                <h1 class="big-title">Quiz Complete!</h1>
+                <div class="final-score" id="finalScore">0</div>
+                <div class="coins-earned" id="coinsEarned">+0 Coins Earned! 🪙</div>
+                <button class="action-btn" onclick="startQuiz()">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate particles
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 50; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 20 + 's';
+            particle.style.animationDuration = (Math.random() * 10 + 15) + 's';
+            particlesContainer.appendChild(particle);
+        }
+
+        // Quiz Logic
+        let score = 0;
+        let questionIndex = 0;
+        const correctAnswerIndex = 0;
+
+        function startQuiz() {
+            score = 0;
+            questionIndex = 0;
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            updateScore();
+        }
+
+        function checkAnswer(index) {
+            const buttons = document.querySelectorAll('.answer-btn');
+            buttons.forEach(btn => btn.disabled = true);
+
+            if (index === correctAnswerIndex) {
+                buttons[index].classList.add('correct');
+                score++;
+                setTimeout(() => {
+                    buttons[index].classList.remove('correct');
+                    buttons.forEach(btn => btn.disabled = false);
+                    nextQuestion();
+                }, 1000);
+            } else {
+                buttons[index].classList.add('wrong');
+                buttons[correctAnswerIndex].classList.add('correct');
+                setTimeout(endQuiz, 1500);
+            }
+        }
+
+        function nextQuestion() {
+            questionIndex++;
+            updateScore();
+        }
+
+        function updateScore() {
+            document.getElementById('currentScore').textContent = score;
+            document.getElementById('questionNum').textContent = questionIndex + 1;
+        }
+
+        function endQuiz() {
+            const coinsEarned = score * 5;
+            const currentCoins = parseInt(document.getElementById('coins').textContent);
+            document.getElementById('coins').textContent = currentCoins + coinsEarned;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('coinsEarned').textContent = `+${coinsEarned} Coins Earned! 🪙`;
+
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
