@@ -1,4 +1,4 @@
-import { useRef, useEffect, useCallback, useState } from 'react';
+import { useRef, useEffect, useCallback, useState, useMemo } from 'react';
 import * as d3 from 'd3';
 import useGameStore, { countriesData, lpRequiredForLevel } from '../store/gameStore';
 import worldGeoJson from '../data/world.geojson?raw';
@@ -139,7 +139,10 @@ export default function WorldMap() {
     const showingInfoForRef = useRef(null);
 
     const inventory = useGameStore(s => s.inventory);
-    const collectedCountries = Object.keys(inventory).filter(id => inventory[id] > 0);
+    const collectedCountries = useMemo(
+        () => Object.keys(inventory).filter(id => inventory[id] > 0),
+        [inventory]
+    );
     const colorMap = useGameStore(s => s.colorMap);
     const level = useGameStore(s => s.level);
     const levelPoints = useGameStore(s => s.levelPoints);
@@ -329,7 +332,9 @@ export default function WorldMap() {
 
         g.attr('transform', currentTransformRef.current);
 
-        const collectedSet = new Set(collectedCountries);
+        const currentInventory = useGameStore.getState().inventory || {};
+        const currentCollected = Object.keys(currentInventory).filter(id => currentInventory[id] > 0);
+        const collectedSet = new Set(currentCollected);
 
         // Ocean & Graticule
         g.append('path').datum({ type: 'Sphere' }).attr('d', path).attr('fill', '#0d1520');
@@ -479,7 +484,7 @@ export default function WorldMap() {
             clearOverlayAndSidebar();
         });
 
-    }, [collectedCountries, colorMap, clearOverlayAndSidebar, onCountryClick, onPointClick]);
+    }, [colorMap, clearOverlayAndSidebar, onCountryClick, onPointClick]);
 
     useEffect(() => {
         renderMap();
