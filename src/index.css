@@ -1757,17 +1757,17 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
-  width: 72px;
+  width: 96px;
 }
 
 /* Tier number between rows */
 .gp-tier-num {
-  font-size: 0.6rem;
-  font-weight: 700;
-  color: rgba(255,255,255,0.2);
-  height: 16px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: rgba(255,255,255,0.25);
+  height: 20px;
   display: flex;
   align-items: center;
 }
@@ -1775,14 +1775,14 @@ body {
 
 /* Reward nodes */
 .gp-node {
-  width: 64px;
-  height: 58px;
-  border-radius: 10px;
+  width: 84px;
+  height: 76px;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   position: relative;
   cursor: default;
   transition: all 0.15s;
@@ -1799,9 +1799,9 @@ body {
 .gp-node.locked { opacity: 0.25; }
 .gp-node.claimed { opacity: 0.35; border-style: dashed; }
 .gp-node.inactive { opacity: 0.12; }
-.gp-node.rare { border-width: 2px; }
-.gp-node.rare.free { border-color: rgba(99,102,241,0.5); background: rgba(99,102,241,0.06); }
-.gp-node.rare.plus { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.1); }
+.gp-node.rare { border-width: 2.5px; }
+.gp-node.rare.free { border-color: rgba(99,102,241,0.6); background: rgba(99,102,241,0.1); box-shadow: 0 0 12px rgba(99,102,241,0.15); }
+.gp-node.rare.plus { border-color: rgba(245,158,11,0.6); background: rgba(245,158,11,0.12); box-shadow: 0 0 12px rgba(245,158,11,0.15); }
 .gp-node.claimable { cursor: pointer; }
 .gp-node.claimable.free:hover {
   border-color: var(--accent);
@@ -1814,11 +1814,12 @@ body {
   transform: scale(1.06);
 }
 
-.gp-icon { font-size: 1.3rem; line-height: 1; }
+.gp-icon { font-size: 1.8rem; line-height: 1; }
 .gp-label {
-  font-size: 0.55rem;
-  font-weight: 700;
-  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
 }
 .gp-node.plus .gp-label { color: #f59e0b; }
 
