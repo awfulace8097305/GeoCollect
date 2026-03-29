@@ -1,19 +1,283 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import countriesData from '../data/countries.json';
+import { EASY_COUNTRIES, NORMAL_COUNTRIES } from '../data/quiz-pools.js';
+import { EXCHANGE_RECIPES, EXCHANGE_EXCLUSIVE_IDS } from '../data/exchange-recipes.js';
+import { GEOPASS_REWARDS } from '../data/geopass-rewards.js';
 
 const STARTING_COINS = 0;
 const COINS_PER_CORRECT = 5;
+const LP_PER_CORRECT = 60;
+const CREDITS_PER_CORRECT = 30;
+const PACK_COST = 1000;
+const TOKEN_REDEEM_COST = 100;
+const SELL_TOKEN_REWARD = 5;
 
-// Curated color palette for collected countries — visually distinct, vibrant
-const COLOR_PALETTE = [
-    '#4FC3F7', '#81C784', '#FFB74D', '#E57373', '#BA68C8',
-    '#4DB6AC', '#FFD54F', '#F06292', '#AED581', '#64B5F6',
-    '#FF8A65', '#9575CD', '#4DD0E1', '#DCE775', '#A1887F',
-    '#7986CB', '#FFF176', '#E091C9', '#80CBC4', '#FFAB91',
-    '#CE93D8', '#90CAF9', '#C5E1A5', '#FFCC80', '#EF9A9A',
-    '#80DEEA', '#F48FB1', '#B39DDB', '#A5D6A7', '#FFE082',
+function lpRequiredForLevel(level) {
+  return 300 + level * 100;
+}
+
+// Per-country colors drawn from national flag palettes
+const FLAG_COLORS = {
+    // Southern Africa
+    lesotho: ['#00209F', '#009543', '#FFFFFF'],
+    eswatini: ['#3E5EB9', '#FFD900', '#B10C0C'],
+    namibia: ['#003580', '#009543', '#D21034'],
+    botswana: ['#75AADB', '#FFFFFF', '#000000'],
+    zimbabwe: ['#319208', '#FFD200', '#DE2010'],
+    mozambique: ['#009A44', '#FCE100', '#D21034'],
+    south_africa: ['#007A4D', '#FFB612', '#DE3831', '#002395', '#000000'],
+    malawi: ['#CE1126', '#339E35', '#000000'],
+    madagascar: ['#FC3D32', '#007E3A', '#FFFFFF'],
+    mauritius: ['#EA2839', '#1A206D', '#FFD500', '#00A551'],
+    // East Africa
+    zambia: ['#198A00', '#DE2010', '#EF7D00', '#000000'],
+    kenya: ['#006600', '#BB0000', '#000000'],
+    tanzania: ['#1EB53A', '#00A3DD', '#FCD116', '#000000'],
+    rwanda: ['#00A1DE', '#FAD201', '#20603D'],
+    burundi: ['#CE1126', '#1EB53A', '#FFFFFF'],
+    uganda: ['#FCDC04', '#D90000', '#000000'],
+    ethiopia: ['#009A44', '#FCDD09', '#DA121A', '#0F47AF'],
+    somalia: ['#4189DD', '#FFFFFF'],
+    eritrea: ['#4189DD', '#12AD2B', '#EA0437'],
+    djibouti: ['#6AB2E7', '#12AD2B', '#D7141A'],
+    comoros: ['#3D8E33', '#FFC61E', '#CE1126', '#3A75C4'],
+    seychelles: ['#003F87', '#FCD856', '#D62828', '#FFFFFF', '#007A3D'],
+    // Central Africa
+    angola: ['#CC092F', '#000000', '#FFCB00'],
+    dr_congo: ['#007FFF', '#F7D618', '#CE1021'],
+    south_sudan: ['#078930', '#0F47AF', '#DA121A', '#FFFFFF'],
+    congo: ['#009543', '#FBDE4A', '#DC241F'],
+    gabon: ['#009E60', '#FCD116', '#3A75C4'],
+    sao_tomé_and_principe: ['#12AD2B', '#FFD700', '#D21034'],
+    equatorial_guinea: ['#3E9A00', '#E32118', '#0073CE', '#FFFFFF'],
+    central_african_republic: ['#003082', '#289611', '#FFFFFF', '#FFCE00', '#D21034'],
+    cameroon: ['#007A5E', '#CE1126', '#FCD116'],
+    chad: ['#002664', '#FECB00', '#C60C30'],
+    // West Africa
+    nigeria: ['#008751', '#FFFFFF'],
+    benin: ['#008751', '#FCD116', '#E8112D'],
+    togo: ['#006A4E', '#FFCE00', '#D21034', '#FFFFFF'],
+    ghana: ['#006B3F', '#FCD116', '#CE1126'],
+    burkina_faso: ['#009E49', '#EF2B2D', '#FCD116'],
+    ivory_coast: ['#F77F00', '#FFFFFF', '#009E60'],
+    liberia: ['#002868', '#FFFFFF', '#BF0A30'],
+    sierra_leone: ['#1EB53A', '#FFFFFF', '#0072C6'],
+    guinea: ['#CE1126', '#FCD116', '#009460'],
+    guinea_bissau: ['#CE1126', '#FCD116', '#009E49'],
+    gambia: ['#CE1126', '#0C1C8C', '#3A7D44'],
+    senegal: ['#00853F', '#FDEF42', '#E31B23'],
+    cape_verde: ['#003893', '#CF2027', '#F7D116'],
+    // Northern Africa
+    morocco: ['#C1272D', '#006233'],
+    mauritania: ['#006233', '#FFD700', '#CE1126'],
+    mali: ['#14B53A', '#FCD116', '#CE1126'],
+    algeria: ['#006233', '#FFFFFF', '#D21034'],
+    niger: ['#0DB02B', '#F77F00', '#FFFFFF'],
+    libya: ['#239E46', '#E70013', '#000000', '#FFFFFF'],
+    tunisia: ['#E70013', '#FFFFFF'],
+    egypt: ['#CE1126', '#FFFFFF', '#000000', '#C09300'],
+    sudan: ['#007229', '#D21034', '#FFFFFF', '#000000'],
+    // Western Europe
+    portugal: ['#006600', '#FF0000', '#FFE600'],
+    spain: ['#AA151B', '#F1BF00'],
+    france: ['#002395', '#FFFFFF', '#ED2939'],
+    andorra: ['#0032A0', '#FEDF00', '#D1001C'],
+    monaco: ['#CE1126', '#FFFFFF'],
+    ireland: ['#169B62', '#FF883E', '#FFFFFF'],
+    united_kingdom: ['#012169', '#C8102E', '#FFFFFF'],
+    netherlands: ['#AE1C28', '#FFFFFF', '#21468B'],
+    belgium: ['#000000', '#FFD100', '#FF0F21'],
+    luxembourg: ['#00A1DE', '#ED2939', '#FFFFFF'],
+    // Northern Europe
+    iceland: ['#003897', '#D72828', '#FFFFFF'],
+    norway: ['#BA0C2F', '#00205B', '#FFFFFF'],
+    sweden: ['#006AA7', '#FECC02'],
+    finland: ['#003580', '#FFFFFF'],
+    denmark: ['#C8102E', '#FFFFFF'],
+    estonia: ['#0072CE', '#000000', '#FFFFFF'],
+    latvia: ['#9E3039', '#FFFFFF'],
+    lithuania: ['#FDB913', '#006A44', '#C1272D'],
+    // Central Europe
+    germany: ['#000000', '#DD0000', '#FFCC00'],
+    switzerland: ['#FF0000', '#FFFFFF'],
+    austria: ['#ED2939', '#FFFFFF'],
+    liechtenstein: ['#002B7F', '#CE1126', '#FFD700'],
+    czech_republic: ['#FFFFFF', '#D7141A', '#11457E'],
+    slovakia: ['#FFFFFF', '#0B4EA2', '#EE1C25'],
+    poland: ['#FFFFFF', '#DC143C'],
+    hungary: ['#CE2939', '#FFFFFF', '#477050'],
+    // Southern Europe
+    italy: ['#008C45', '#FFFFFF', '#CD212A'],
+    san_marino: ['#5EB6E4', '#FFFFFF'],
+    vatican_city: ['#FFE000', '#FFFFFF'],
+    slovenia: ['#003DA5', '#ED1C24', '#FFFFFF'],
+    croatia: ['#FF0000', '#FFFFFF', '#171796'],
+    bosnia_and_herzegovina: ['#002395', '#FECB00', '#FFFFFF'],
+    montenegro: ['#D4AF37', '#C40308'],
+    albania: ['#E41E20', '#000000'],
+    north_macedonia: ['#D20000', '#FFE600'],
+    greece: ['#004C98', '#FFFFFF'],
+    malta: ['#CF142B', '#FFFFFF'],
+    // Eastern Europe
+    romania: ['#002B7F', '#FCD116', '#CE1126'],
+    bulgaria: ['#FFFFFF', '#00966E', '#D62612'],
+    serbia: ['#C6363C', '#0C4076', '#FFFFFF'],
+    moldova: ['#003DA5', '#FFD200', '#CC092F'],
+    ukraine: ['#005BBB', '#FFD500'],
+    belarus: ['#D22730', '#009739', '#FFFFFF'],
+    cyprus: ['#D47600', '#4E5B31', '#FFFFFF'],
+    // Middle East
+    turkey: ['#E30A17', '#FFFFFF'],
+    lebanon: ['#ED1C24', '#00A651', '#FFFFFF'],
+    syria: ['#CE1126', '#000000', '#007A3D', '#FFFFFF'],
+    israel: ['#0038B8', '#FFFFFF'],
+    jordan: ['#007A33', '#CE1126', '#000000', '#FFFFFF'],
+    iraq: ['#CE1126', '#FFFFFF', '#007A33', '#000000'],
+    kuwait: ['#007A33', '#FFFFFF', '#CE1126', '#000000'],
+    saudi_arabia: ['#006C35', '#FFFFFF'],
+    bahrain: ['#CE1126', '#FFFFFF'],
+    qatar: ['#8A1538', '#FFFFFF'],
+    united_arab_emirates: ['#00732F', '#FFFFFF', '#000000', '#FF0000'],
+    oman: ['#DB161B', '#FFFFFF', '#008000'],
+    yemen: ['#CE1126', '#FFFFFF', '#000000'],
+    iran: ['#239F40', '#FFFFFF', '#DA0000'],
+    // Central Asia / Caucasus
+    georgia: ['#FF0000', '#FFFFFF'],
+    armenia: ['#D90012', '#0033A0', '#F2A800'],
+    azerbaijan: ['#0092BC', '#E4002B', '#00B140'],
+    kazakhstan: ['#00AFCA', '#FFD700'],
+    turkmenistan: ['#28AE66', '#FFFFFF', '#CC0033'],
+    uzbekistan: ['#1EB53A', '#0099B5', '#CE1126', '#FFFFFF'],
+    tajikistan: ['#CC0000', '#FFFFFF', '#006600'],
+    kyrgyzstan: ['#E8112D', '#FFD700'],
+    // South Asia
+    afghanistan: ['#000000', '#CE1126', '#007A36'],
+    pakistan: ['#01411C', '#FFFFFF'],
+    india: ['#FF9933', '#FFFFFF', '#138808', '#000080'],
+    nepal: ['#DC143C', '#003893'],
+    bhutan: ['#FFD520', '#FF4E12'],
+    bangladesh: ['#006A4E', '#F42A41'],
+    sri_lanka: ['#8D153A', '#FFB700', '#005641'],
+    maldives: ['#D21034', '#007E3A', '#FFFFFF'],
+    // Southeast Asia
+    myanmar: ['#FECB00', '#34B233', '#EA2839'],
+    thailand: ['#A51931', '#F4F5F8', '#2D2A4A'],
+    laos: ['#CE1126', '#002868', '#FFFFFF'],
+    vietnam: ['#DA251D', '#FFCD00'],
+    cambodia: ['#032EA1', '#E00025', '#FFFFFF'],
+    malaysia: ['#010066', '#CC0001', '#FFFFFF', '#FFD000'],
+    singapore: ['#ED2939', '#FFFFFF'],
+    brunei: ['#F7E017', '#FFFFFF', '#000000', '#CF1124'],
+    indonesia: ['#FF0000', '#FFFFFF'],
+    philippines: ['#0038A8', '#CE1126', '#FCD116', '#FFFFFF'],
+    timor_leste: ['#DC241F', '#FFC726', '#000000'],
+    // East Asia
+    china: ['#DE2910', '#FFDE00'],
+    mongolia: ['#C4272F', '#015197', '#F9CF02'],
+    north_korea: ['#ED1C27', '#024FA2', '#FFFFFF'],
+    south_korea: ['#FFFFFF', '#CD2E3A', '#0047A0', '#000000'],
+    japan: ['#FFFFFF', '#BC002D'],
+    // Russia
+    russia: ['#FFFFFF', '#0039A6', '#D52B1E'],
+    // North & Central America
+    canada: ['#FF0000', '#FFFFFF'],
+    united_states: ['#3C3B6E', '#B22234', '#FFFFFF'],
+    mexico: ['#006847', '#FFFFFF', '#CE1126'],
+    guatemala: ['#4997D0', '#FFFFFF'],
+    belize: ['#003F87', '#CE1126', '#FFFFFF'],
+    honduras: ['#0073CF', '#FFFFFF'],
+    el_salvador: ['#0F47AF', '#FFFFFF'],
+    nicaragua: ['#000099', '#FFFFFF'],
+    costa_rica: ['#002B7F', '#CE1126', '#FFFFFF'],
+    panama: ['#DA121A', '#003DA5', '#FFFFFF'],
+    // Caribbean
+    cuba: ['#002A8F', '#CB1515', '#FFFFFF'],
+    haiti: ['#00209F', '#D21034'],
+    dominican_republic: ['#002D62', '#CE1126', '#FFFFFF'],
+    jamaica: ['#009B3A', '#FED100', '#000000'],
+    trinidad_and_tobago: ['#CE1126', '#FFFFFF', '#000000'],
+    barbados: ['#00267F', '#FFC726'],
+    saint_lucia: ['#65CFFF', '#FCD116', '#000000', '#FFFFFF'],
+    saint_vincent_and_the_grenadines: ['#0072C6', '#FFD100', '#009E49'],
+    grenada: ['#CE1126', '#007A5E', '#FCD116'],
+    antigua_and_barbuda: ['#CE1126', '#0072C6', '#FCD116', '#FFFFFF', '#000000'],
+    saint_kitts_and_nevis: ['#009E49', '#CE1126', '#FCD116', '#000000'],
+    dominica: ['#006B3F', '#FCD116', '#000000', '#D41C30', '#FFFFFF'],
+    bahamas: ['#00ABC9', '#FFD700', '#000000'],
+    // South America
+    colombia: ['#FCD116', '#003893', '#CE1126'],
+    venezuela: ['#FCE300', '#003DA5', '#CF142B'],
+    guyana: ['#009E49', '#FFD100', '#CE1126', '#FFFFFF', '#000000'],
+    suriname: ['#377E3F', '#B40A2D', '#FFFFFF', '#FFD700'],
+    brazil: ['#009C3B', '#FFDF00', '#002776'],
+    ecuador: ['#FFD100', '#003DA5', '#CE1126'],
+    peru: ['#D91023', '#FFFFFF'],
+    bolivia: ['#D52B1E', '#F9E300', '#007934'],
+    chile: ['#D52B1E', '#FFFFFF', '#0039A6'],
+    paraguay: ['#D52B1E', '#FFFFFF', '#0038A8'],
+    argentina: ['#74ACDF', '#FFFFFF', '#F6B40E'],
+    uruguay: ['#001489', '#FFFFFF', '#F9A825'],
+    // Oceania
+    australia: ['#00008B', '#FFFFFF', '#FF0000'],
+    papua_new_guinea: ['#CE1126', '#000000', '#FFD100'],
+    solomon_islands: ['#0051A5', '#009E49', '#FCD116'],
+    vanuatu: ['#009543', '#D21034', '#FDCE12', '#000000'],
+    fiji: ['#002868', '#69B3E7', '#FFFFFF'],
+    new_zealand: ['#00247D', '#CC142B', '#FFFFFF'],
+    samoa: ['#CE1126', '#002B7F', '#FFFFFF'],
+    tonga: ['#C10000', '#FFFFFF'],
+    kiribati: ['#CE1126', '#003F87', '#FFD100', '#FFFFFF'],
+    marshall_islands: ['#003893', '#FF7D00', '#FFFFFF'],
+    palau: ['#4AADD6', '#FFDE00'],
+    nauru: ['#002B7F', '#FFC61E'],
+    tuvalu: ['#009FCA', '#FFD100', '#CE1126'],
+    micronesia: ['#75B2DD', '#FFFFFF'],
+};
+
+// Fallback palette for countries without flag data
+const FALLBACK_PALETTE = [
+    '#E57373', '#BA68C8', '#4FC3F7', '#81C784', '#FFB74D',
+    '#F06292', '#4DB6AC', '#FFD54F', '#9575CD', '#AED581',
+    '#FF8A65', '#64B5F6', '#4DD0E1', '#DCE775', '#A1887F',
+    '#7986CB', '#CE93D8', '#80CBC4', '#FFAB91', '#FFF176',
 ];
+
+// Visual proximity pairs — not land borders, but close enough on the map to need distinct colors
+const VISUAL_NEIGHBORS = {
+    madagascar: ['mozambique', 'mauritius', 'comoros'],
+    mauritius: ['madagascar'],
+    comoros: ['madagascar', 'mozambique'],
+    sri_lanka: ['india'],
+    singapore: ['malaysia', 'indonesia'],
+    bahrain: ['qatar', 'saudi_arabia'],
+    malta: ['italy', 'tunisia'],
+    cyprus: ['turkey'],
+    jamaica: ['cuba', 'haiti'],
+    trinidad_and_tobago: ['venezuela', 'grenada', 'barbados'],
+    barbados: ['saint_lucia', 'saint_vincent_and_the_grenadines', 'trinidad_and_tobago'],
+    saint_lucia: ['barbados', 'saint_vincent_and_the_grenadines', 'dominica'],
+    saint_vincent_and_the_grenadines: ['saint_lucia', 'grenada', 'barbados'],
+    grenada: ['saint_vincent_and_the_grenadines', 'trinidad_and_tobago'],
+    antigua_and_barbuda: ['saint_kitts_and_nevis', 'dominica'],
+    saint_kitts_and_nevis: ['antigua_and_barbuda'],
+    dominica: ['saint_lucia', 'antigua_and_barbuda'],
+    cuba: ['jamaica', 'bahamas', 'haiti'],
+    haiti: ['cuba', 'jamaica', 'dominican_republic'],
+    dominican_republic: ['haiti'],
+    bahamas: ['cuba', 'united_states'],
+    japan: ['south_korea', 'north_korea'],
+    taiwan: ['china', 'philippines'],
+    philippines: ['taiwan', 'indonesia'],
+    new_zealand: ['australia'],
+    fiji: ['tonga', 'vanuatu'],
+    samoa: ['tonga'],
+    tonga: ['fiji', 'samoa'],
+    iceland: ['united_kingdom', 'norway'],
+    cape_verde: ['senegal'],
+    seychelles: ['madagascar'],
+    maldives: ['sri_lanka', 'india'],
+};
 
 // Adjacency map for graph coloring (major land neighbors)
 const ADJACENCY = {
@@ -26,23 +290,25 @@ const ADJACENCY = {
     south_africa: ['lesotho', 'eswatini', 'namibia', 'botswana', 'zimbabwe', 'mozambique'],
     malawi: ['mozambique', 'zambia', 'tanzania'],
     zambia: ['namibia', 'botswana', 'zimbabwe', 'mozambique', 'malawi', 'tanzania', 'dr_congo', 'angola'],
-    tanzania: ['mozambique', 'malawi', 'zambia', 'dr_congo', 'burundi', 'rwanda', 'uganda'],
+    kenya: ['tanzania', 'uganda', 'south_sudan', 'ethiopia', 'somalia'],
+    tanzania: ['mozambique', 'malawi', 'zambia', 'dr_congo', 'burundi', 'rwanda', 'uganda', 'kenya'],
     rwanda: ['tanzania', 'burundi', 'dr_congo', 'uganda'],
     burundi: ['tanzania', 'rwanda', 'dr_congo'],
-    uganda: ['tanzania', 'rwanda', 'dr_congo', 'south_sudan'],
-    ethiopia: ['eritrea', 'djibouti', 'somalia', 'south_sudan'],
-    somalia: ['ethiopia', 'djibouti'],
-    eritrea: ['ethiopia', 'djibouti'],
+    uganda: ['tanzania', 'rwanda', 'dr_congo', 'south_sudan', 'kenya'],
+    ethiopia: ['eritrea', 'djibouti', 'somalia', 'south_sudan', 'sudan', 'kenya'],
+    somalia: ['ethiopia', 'djibouti', 'kenya'],
+    eritrea: ['ethiopia', 'djibouti', 'sudan'],
     djibouti: ['ethiopia', 'eritrea', 'somalia'],
     angola: ['namibia', 'zambia', 'dr_congo', 'congo'],
     dr_congo: ['zambia', 'tanzania', 'burundi', 'rwanda', 'uganda', 'south_sudan', 'central_african_republic', 'congo', 'angola'],
-    south_sudan: ['dr_congo', 'uganda', 'ethiopia', 'central_african_republic'],
+    south_sudan: ['dr_congo', 'uganda', 'ethiopia', 'central_african_republic', 'sudan', 'kenya'],
     congo: ['dr_congo', 'angola', 'gabon', 'cameroon', 'central_african_republic'],
     gabon: ['congo', 'cameroon', 'equatorial_guinea'],
     equatorial_guinea: ['gabon', 'cameroon'],
-    central_african_republic: ['dr_congo', 'south_sudan', 'congo', 'cameroon'],
-    cameroon: ['congo', 'gabon', 'equatorial_guinea', 'central_african_republic', 'nigeria'],
-    nigeria: ['cameroon', 'benin', 'niger'],
+    central_african_republic: ['dr_congo', 'south_sudan', 'congo', 'cameroon', 'chad', 'sudan'],
+    cameroon: ['congo', 'gabon', 'equatorial_guinea', 'central_african_republic', 'nigeria', 'chad'],
+    chad: ['cameroon', 'central_african_republic', 'sudan', 'libya', 'niger', 'nigeria'],
+    nigeria: ['cameroon', 'benin', 'niger', 'chad'],
     benin: ['nigeria', 'togo', 'burkina_faso', 'niger'],
     togo: ['benin', 'ghana', 'burkina_faso'],
     ghana: ['togo', 'burkina_faso', 'ivory_coast'],
@@ -51,17 +317,18 @@ const ADJACENCY = {
     liberia: ['ivory_coast', 'guinea', 'sierra_leone'],
     sierra_leone: ['liberia', 'guinea'],
     guinea: ['ivory_coast', 'liberia', 'sierra_leone', 'guinea_bissau', 'senegal', 'mali'],
-    guinea_bissau: ['guinea', 'senegal', 'gambia'],
+    guinea_bissau: ['guinea', 'senegal'],
     gambia: ['senegal'],
     senegal: ['guinea_bissau', 'guinea', 'gambia', 'mali', 'mauritania'],
     morocco: ['algeria', 'mauritania'],
     mauritania: ['morocco', 'algeria', 'mali', 'senegal'],
     mali: ['mauritania', 'algeria', 'niger', 'burkina_faso', 'ivory_coast', 'guinea', 'senegal'],
     algeria: ['morocco', 'mauritania', 'mali', 'niger', 'libya', 'tunisia'],
-    niger: ['algeria', 'libya', 'nigeria', 'benin', 'burkina_faso', 'mali'],
-    libya: ['algeria', 'niger', 'tunisia', 'egypt'],
+    niger: ['algeria', 'libya', 'nigeria', 'benin', 'burkina_faso', 'mali', 'chad'],
+    libya: ['algeria', 'niger', 'tunisia', 'egypt', 'chad', 'sudan'],
     tunisia: ['algeria', 'libya'],
-    egypt: ['libya', 'israel'],
+    egypt: ['libya', 'israel', 'sudan'],
+    sudan: ['egypt', 'libya', 'chad', 'central_african_republic', 'south_sudan', 'ethiopia', 'eritrea'],
     portugal: ['spain'],
     spain: ['portugal', 'france', 'andorra'],
     france: ['spain', 'andorra', 'monaco', 'belgium', 'luxembourg', 'germany', 'switzerland', 'italy'],
@@ -102,12 +369,13 @@ const ADJACENCY = {
     moldova: ['romania', 'ukraine'],
     ukraine: ['poland', 'slovakia', 'hungary', 'romania', 'moldova', 'belarus', 'russia'],
     belarus: ['poland', 'lithuania', 'latvia', 'ukraine', 'russia'],
-    turkey: ['bulgaria', 'greece', 'georgia', 'armenia', 'azerbaijan', 'syria', 'iraq'],
+    turkey: ['bulgaria', 'greece', 'georgia', 'armenia', 'azerbaijan', 'syria', 'iraq', 'iran'],
     lebanon: ['syria', 'israel'],
     syria: ['turkey', 'iraq', 'jordan', 'israel', 'lebanon'],
     israel: ['egypt', 'jordan', 'syria', 'lebanon'],
     jordan: ['syria', 'iraq', 'saudi_arabia', 'israel'],
-    iraq: ['turkey', 'syria', 'jordan', 'saudi_arabia', 'kuwait'],
+    iraq: ['turkey', 'syria', 'jordan', 'saudi_arabia', 'kuwait', 'iran'],
+    iran: ['turkey', 'iraq', 'armenia', 'azerbaijan', 'turkmenistan', 'afghanistan', 'pakistan'],
     kuwait: ['iraq', 'saudi_arabia'],
     saudi_arabia: ['jordan', 'iraq', 'kuwait', 'qatar', 'united_arab_emirates', 'oman', 'yemen'],
     qatar: ['saudi_arabia'],
@@ -115,15 +383,15 @@ const ADJACENCY = {
     oman: ['saudi_arabia', 'united_arab_emirates', 'yemen'],
     yemen: ['saudi_arabia', 'oman'],
     georgia: ['turkey', 'armenia', 'azerbaijan', 'russia'],
-    armenia: ['turkey', 'georgia', 'azerbaijan'],
-    azerbaijan: ['turkey', 'georgia', 'armenia', 'russia'],
+    armenia: ['turkey', 'georgia', 'azerbaijan', 'iran'],
+    azerbaijan: ['turkey', 'georgia', 'armenia', 'russia', 'iran'],
     kazakhstan: ['russia', 'turkmenistan', 'uzbekistan', 'kyrgyzstan', 'china'],
-    turkmenistan: ['kazakhstan', 'uzbekistan', 'afghanistan'],
+    turkmenistan: ['kazakhstan', 'uzbekistan', 'afghanistan', 'iran'],
     uzbekistan: ['kazakhstan', 'turkmenistan', 'tajikistan', 'kyrgyzstan', 'afghanistan'],
     tajikistan: ['uzbekistan', 'kyrgyzstan', 'china', 'afghanistan'],
     kyrgyzstan: ['kazakhstan', 'uzbekistan', 'tajikistan', 'china'],
-    afghanistan: ['turkmenistan', 'uzbekistan', 'tajikistan', 'china', 'pakistan'],
-    pakistan: ['afghanistan', 'china', 'india'],
+    afghanistan: ['turkmenistan', 'uzbekistan', 'tajikistan', 'china', 'pakistan', 'iran'],
+    pakistan: ['afghanistan', 'china', 'india', 'iran'],
     india: ['pakistan', 'china', 'nepal', 'bhutan', 'bangladesh', 'myanmar'],
     nepal: ['india', 'china'],
     bhutan: ['india', 'china'],
@@ -156,7 +424,7 @@ const ADJACENCY = {
     venezuela: ['colombia', 'brazil', 'guyana'],
     guyana: ['venezuela', 'brazil', 'suriname'],
     suriname: ['guyana', 'brazil'],
-    brazil: ['colombia', 'venezuela', 'guyana', 'suriname', 'ecuador', 'peru', 'bolivia', 'paraguay', 'argentina', 'uruguay'],
+    brazil: ['colombia', 'venezuela', 'guyana', 'suriname', 'peru', 'bolivia', 'paraguay', 'argentina', 'uruguay'],
     ecuador: ['colombia', 'peru'],
     peru: ['colombia', 'ecuador', 'brazil', 'bolivia', 'chile'],
     bolivia: ['brazil', 'peru', 'chile', 'argentina', 'paraguay'],
@@ -167,158 +435,114 @@ const ADJACENCY = {
     papua_new_guinea: ['indonesia'],
 };
 
-function assignColor(countryId, colorMap) {
-    const neighbors = ADJACENCY[countryId] || [];
-    const usedColors = new Set();
-    for (const n of neighbors) {
-        if (colorMap[n]) usedColors.add(colorMap[n]);
-    }
-    for (const color of COLOR_PALETTE) {
-        if (!usedColors.has(color)) return color;
-    }
-    return COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)];
+function colorDistance(c1, c2) {
+    // Weighted Euclidean in RGB — red-weighted for perceptual similarity
+    const r1 = parseInt(c1.slice(1, 3), 16), g1 = parseInt(c1.slice(3, 5), 16), b1 = parseInt(c1.slice(5, 7), 16);
+    const r2 = parseInt(c2.slice(1, 3), 16), g2 = parseInt(c2.slice(3, 5), 16), b2 = parseInt(c2.slice(5, 7), 16);
+    const rmean = (r1 + r2) / 2;
+    return Math.sqrt((2 + rmean / 256) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (2 + (255 - rmean) / 256) * (b1 - b2) ** 2);
 }
 
-const useGameStore = create(
-    persist(
-        (set, get) => ({
-            coins: STARTING_COINS,
-            collectedCountries: [],
-            colorMap: {},
-            currentRegionIndex: 0,
-            quizState: null,
-            selectedCountry: null,
-            currentView: 'dashboard',
+function isUsableOnDarkMap(hex) {
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+    return brightness > 45 && brightness < 225;
+}
 
-            // Actions
-            setView: (view) => set((state) => {
-                const newState = { currentView: view };
-                if (state.currentView === 'quiz' && view !== 'quiz') {
-                    newState.quizState = null;
-                }
-                return newState;
-            }),
-            setSelectedCountry: (countryId) => set({ selectedCountry: countryId }),
-            clearSelectedCountry: () => set({ selectedCountry: null }),
-            earnCoins: (amount) => set((state) => ({ coins: state.coins + amount })),
+function assignColor(countryId, existingColorMap) {
+    const landNeighbors = ADJACENCY[countryId] || [];
+    const visualNeighbors = VISUAL_NEIGHBORS[countryId] || [];
+    const neighbors = [...new Set([...landNeighbors, ...visualNeighbors])];
+    const neighborColors = [];
+    for (const n of neighbors) {
+        if (existingColorMap[n]) neighborColors.push(existingColorMap[n]);
+    }
 
-            buyCountry: (countryId) => {
-                const state = get();
-                const country = countriesData.countries.find(c => c.id === countryId);
-                if (!country || state.coins < country.price) return false;
-                if (state.collectedCountries.includes(countryId)) return false;
+    // Filter flag colors to those visible on dark map
+    const flagColors = (FLAG_COLORS[countryId] || []).filter(isUsableOnDarkMap);
 
-                const newCollected = [...state.collectedCountries, countryId];
-                const newColorMap = { ...state.colorMap };
-                newColorMap[countryId] = assignColor(countryId, newColorMap);
+    // Score each candidate: higher = more distinct from all neighbors
+    const MIN_DISTANCE = 120;
+    const scoreCandidates = (candidates) => {
+        return candidates.map(c => {
+            const minDist = neighborColors.length > 0
+                ? Math.min(...neighborColors.map(nc => colorDistance(c, nc)))
+                : 999;
+            return { color: c, minDist };
+        }).sort((a, b) => b.minDist - a.minDist);
+    };
 
-                const currentRegion = countriesData.regions[state.currentRegionIndex];
-                const regionCountries = countriesData.countries.filter(c => c.region === currentRegion);
-                const collectedSet = new Set(newCollected);
-                const regionComplete = regionCountries.every(c => collectedSet.has(c.id));
+    // Try flag colors — pick the one most distinct from neighbors
+    if (flagColors.length > 0) {
+        const scored = scoreCandidates(flagColors);
+        if (scored[0].minDist >= MIN_DISTANCE) return scored[0].color;
+        // Accept best flag color if it's at least somewhat distinct
+        if (scored[0].minDist >= 60) return scored[0].color;
+    }
 
-                return set({
-                    coins: state.coins - country.price,
-                    collectedCountries: newCollected,
-                    colorMap: newColorMap,
-                    currentRegionIndex: regionComplete
-                        ? Math.min(state.currentRegionIndex + 1, countriesData.regions.length - 1)
-                        : state.currentRegionIndex,
-                });
-            },
+    // Fallback palette — pick most distinct
+    const fallbackScored = scoreCandidates(FALLBACK_PALETTE);
+    if (fallbackScored[0].minDist >= MIN_DISTANCE) return fallbackScored[0].color;
+    return fallbackScored[0].color;
+}
 
-            startQuiz: () => {
-                const question = generateQuestion();
-                set({
-                    currentView: 'quiz',
-                    quizState: {
-                        score: 0,
-                        questionIndex: 0,
-                        currentQuestion: question,
-                        isGameOver: false,
-                        lastAnswer: null,
-                    }
-                });
-                return true;
-            },
-
-            answerQuestion: (answerIndex) => {
-                const state = get();
-                if (!state.quizState || state.quizState.isGameOver) return;
-
-                const { currentQuestion, score } = state.quizState;
-                const isCorrect = answerIndex === currentQuestion.correctIndex;
-
-                if (isCorrect) {
-                    const newScore = score + 1;
-                    const newQuestion = generateQuestion();
-                    set({
-                        quizState: {
-                            ...state.quizState,
-                            score: newScore,
-                            questionIndex: state.quizState.questionIndex + 1,
-                            currentQuestion: newQuestion,
-                            lastAnswer: { isCorrect: true, selectedIndex: answerIndex },
-                        }
-                    });
-                } else {
-                    set({
-                        coins: state.coins + (score * COINS_PER_CORRECT),
-                        quizState: {
-                            ...state.quizState,
-                            isGameOver: true,
-                            lastAnswer: { isCorrect: false, selectedIndex: answerIndex, correctIndex: currentQuestion.correctIndex },
-                        }
-                    });
-                }
-            },
-
-            endQuiz: () => set({
-                currentView: 'dashboard',
-                quizState: null,
-            }),
-
-            clearData: () => {
-                localStorage.removeItem('geocollect-game');
-                set({
-                    coins: STARTING_COINS,
-                    collectedCountries: [],
-                    colorMap: {},
-                    currentRegionIndex: 0,
-                    quizState: null,
-                    selectedCountry: null,
-                    currentView: 'dashboard',
-                });
-            },
-        }),
-        {
-            name: 'geocollect-game',
-            partialize: (state) => ({
-                coins: state.coins,
-                collectedCountries: state.collectedCountries,
-                colorMap: state.colorMap,
-                currentRegionIndex: state.currentRegionIndex,
-            }),
-        }
-    )
-);
-
-// Question generation — quizzes on ALL 194 countries
-// Options are ALWAYS 4 country names
+// Question generation
 const CATEGORIES = ['capital', 'largest_city', 'country_code', 'flag'];
-const allCountries = countriesData.countries;
 
-function generateQuestion() {
-    const category = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
-    const targetCountry = allCountries[Math.floor(Math.random() * allCountries.length)];
+function generateQuestion(category = 'general', difficulty = 'normal') {
+    const chosenCategory = category === 'general'
+        ? CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)]
+        : category;
 
-    // Build wrong options — 3 random countries (ensure distinct names)
-    const wrongPool = allCountries.filter(c => c.id !== targetCountry.id);
-    const shuffled = wrongPool.sort(() => Math.random() - 0.5).slice(0, 3);
+    // Filter pool by difficulty
+    let pool = countriesData.countries;
+    if (difficulty === 'easy') {
+        pool = pool.filter(c => EASY_COUNTRIES.includes(c.id));
+    } else if (difficulty === 'normal') {
+        pool = pool.filter(c => NORMAL_COUNTRIES.includes(c.id));
+    }
+    // 'hard' uses all countries
 
-    // Options are always country names
+    if (pool.length < 4) pool = countriesData.countries;
+
+    const targetCountry = pool[Math.floor(Math.random() * pool.length)];
+
+    // Build wrong options based on difficulty
+    const wrongPool = pool.filter(c => c.id !== targetCountry.id);
+    let decoys;
+
+    if (difficulty === 'easy') {
+        // Easy: prefer decoys from different regions
+        const otherRegion = wrongPool.filter(c => c.region !== targetCountry.region);
+        const source = otherRegion.length >= 3 ? otherRegion : wrongPool;
+        decoys = source.sort(() => Math.random() - 0.5).slice(0, 3);
+    } else if (difficulty === 'hard') {
+        // Hard: preferentially same region
+        const sameRegion = wrongPool.filter(c => c.region === targetCountry.region);
+        if (chosenCategory === 'country_code' && sameRegion.length >= 3) {
+            // For country_code, prefer codes sharing letters
+            const targetCode = targetCountry.alpha2 || '';
+            const scored = sameRegion.map(c => {
+                const code = c.alpha2 || '';
+                let shared = 0;
+                for (const ch of code) {
+                    if (targetCode.includes(ch)) shared++;
+                }
+                return { country: c, shared };
+            }).sort((a, b) => b.shared - a.shared || Math.random() - 0.5);
+            decoys = scored.slice(0, 3).map(s => s.country);
+        } else if (sameRegion.length >= 3) {
+            decoys = sameRegion.sort(() => Math.random() - 0.5).slice(0, 3);
+        } else {
+            decoys = wrongPool.sort(() => Math.random() - 0.5).slice(0, 3);
+        }
+    } else {
+        // Normal: random from pool
+        decoys = wrongPool.sort(() => Math.random() - 0.5).slice(0, 3);
+    }
+
     const correctAnswer = targetCountry.name;
-    const wrongAnswers = shuffled.map(c => c.name);
+    const wrongAnswers = decoys.map(c => c.name);
 
     const options = [correctAnswer, ...wrongAnswers];
     for (let i = options.length - 1; i > 0; i--) {
@@ -327,16 +551,16 @@ function generateQuestion() {
     }
 
     const correctIndex = options.indexOf(correctAnswer);
-
-    // Build the hint/clue text shown in the question
-    const clue = getClue(targetCountry, category);
+    const clue = getClue(targetCountry, chosenCategory);
 
     return {
         countryName: targetCountry.name,
+        countryId: targetCountry.id,
+        countryRegion: targetCountry.region,
         countryFlag: targetCountry.flag,
-        category,
-        categoryLabel: getCategoryLabel(category),
-        question: getQuestionText(clue, category),
+        category: chosenCategory,
+        categoryLabel: getCategoryLabel(chosenCategory),
+        question: getQuestionText(clue, chosenCategory),
         options,
         correctIndex,
     };
@@ -378,5 +602,465 @@ function getQuestionText(clue, category) {
     }
 }
 
-export { countriesData };
+const useGameStore = create(
+    persist(
+        (set, get) => ({
+            coins: 0,
+            inventory: {},
+            colorMap: {},
+            level: 0,
+            levelPoints: 0,
+            geopassCredits: 0,
+            geopassTier: 0,
+            geopassPlusActive: false,
+            geopassClaimed: { free: [], plus: [] },
+            exchangeTokens: 0,
+            wildcards: { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 },
+            quizCategory: 'general',
+            quizDifficulty: 'normal',
+            currentView: 'dashboard',
+            selectedCountry: null,
+            quizState: null,
+
+            // Navigation
+            setView: (view) => set((state) => {
+                const newState = { currentView: view };
+                if (state.currentView === 'quiz' && view !== 'quiz') {
+                    newState.quizState = null;
+                }
+                return newState;
+            }),
+            setSelectedCountry: (countryId) => set({ selectedCountry: countryId }),
+            clearSelectedCountry: () => set({ selectedCountry: null }),
+
+            // Economy
+            earnCoins: (amount) => set((state) => ({ coins: state.coins + amount })),
+
+            // Inventory
+            getCollectedCountries: () => Object.keys(get().inventory).filter(id => get().inventory[id] > 0),
+
+            addToInventory: (countryId, quantity = 1) => set((state) => {
+                const newInventory = { ...state.inventory };
+                const newColorMap = { ...state.colorMap };
+                const isNew = !newInventory[countryId] || newInventory[countryId] <= 0;
+                newInventory[countryId] = (newInventory[countryId] || 0) + quantity;
+                if (isNew) {
+                    newColorMap[countryId] = assignColor(countryId, newColorMap);
+                }
+                return { inventory: newInventory, colorMap: newColorMap };
+            }),
+
+            removeFromInventory: (countryId, quantity = 1) => set((state) => {
+                const newInventory = { ...state.inventory };
+                const newColorMap = { ...state.colorMap };
+                newInventory[countryId] = (newInventory[countryId] || 0) - quantity;
+                if (newInventory[countryId] <= 0) {
+                    delete newInventory[countryId];
+                    delete newColorMap[countryId];
+                }
+                return { inventory: newInventory, colorMap: newColorMap };
+            }),
+
+            sellCountry: (countryId) => {
+                const state = get();
+                if (!state.inventory[countryId] || state.inventory[countryId] <= 0) return false;
+                const newInventory = { ...state.inventory };
+                const newColorMap = { ...state.colorMap };
+                newInventory[countryId] = newInventory[countryId] - 1;
+                if (newInventory[countryId] <= 0) {
+                    delete newInventory[countryId];
+                    delete newColorMap[countryId];
+                }
+                set({
+                    inventory: newInventory,
+                    colorMap: newColorMap,
+                    exchangeTokens: state.exchangeTokens + SELL_TOKEN_REWARD,
+                });
+                return true;
+            },
+
+            // Leveling
+            addLevelPoints: (amount) => {
+                const state = get();
+                let lp = state.levelPoints + amount;
+                let level = state.level;
+                let coins = state.coins;
+                const rewards = [];
+
+                while (lp >= lpRequiredForLevel(level)) {
+                    lp -= lpRequiredForLevel(level);
+                    level++;
+                    coins += 50;
+                    rewards.push({ type: 'levelUp', level });
+                    if (level % 10 === 0) {
+                        rewards.push({ type: 'countryPack', level });
+                    }
+                    if (level % 100 === 0) {
+                        rewards.push({ type: 'countryPick', level });
+                    }
+                }
+
+                set({ levelPoints: lp, level, coins });
+                return rewards;
+            },
+
+            gainLevels: (count) => set((state) => ({
+                level: state.level + count,
+                levelPoints: 0,
+                coins: state.coins + count * 50,
+            })),
+
+            // Packs
+            openPack: (region) => {
+                const state = get();
+                if (state.coins < PACK_COST) return null;
+
+                const roll = Math.random() * 100;
+                let result;
+
+                if (roll < 35) {
+                    // 35% coins 20-50
+                    const amount = Math.floor(Math.random() * 31) + 20;
+                    result = { type: 'coins', amount };
+                    set({ coins: state.coins - PACK_COST + amount });
+                } else if (roll < 60) {
+                    // 25% tokens 3-8
+                    const amount = Math.floor(Math.random() * 6) + 3;
+                    result = { type: 'exchangeTokens', amount };
+                    set({ coins: state.coins - PACK_COST, exchangeTokens: state.exchangeTokens + amount });
+                } else if (roll < 80) {
+                    // 20% credits 50-100
+                    const amount = Math.floor(Math.random() * 51) + 50;
+                    result = { type: 'geopassCredits', amount };
+                    set({ coins: state.coins - PACK_COST, geopassCredits: state.geopassCredits + amount });
+                } else if (roll < 90) {
+                    // 10% LP 100-200
+                    const amount = Math.floor(Math.random() * 101) + 100;
+                    result = { type: 'levelPoints', amount };
+                    set({ coins: state.coins - PACK_COST });
+                    get().addLevelPoints(amount);
+                } else if (roll < 97) {
+                    // 7% wildcard random
+                    const types = ['fiftyFifty', 'regionReveal', 'timeFreeze', 'skip'];
+                    const wcType = types[Math.floor(Math.random() * types.length)];
+                    result = { type: 'wildcard', wildcard: wcType };
+                    const newWildcards = { ...state.wildcards };
+                    newWildcards[wcType] = (newWildcards[wcType] || 0) + 1;
+                    set({ coins: state.coins - PACK_COST, wildcards: newWildcards });
+                } else {
+                    // 3% country
+                    let pool = countriesData.countries.filter(c => !EXCHANGE_EXCLUSIVE_IDS.includes(c.id));
+                    if (region && region !== 'general') {
+                        const regionPool = pool.filter(c => c.region === region);
+                        if (regionPool.length > 0) pool = regionPool;
+                    }
+                    const country = pool[Math.floor(Math.random() * pool.length)];
+                    result = { type: 'country', countryId: country.id, countryName: country.name };
+                    set({ coins: state.coins - PACK_COST });
+                    get().addToInventory(country.id);
+                }
+
+                return result;
+            },
+
+            // Exchanges
+            executeExchange: (recipeId, sacrificeIds) => {
+                const state = get();
+                const recipe = EXCHANGE_RECIPES.find(r => r.id === recipeId);
+                if (!recipe) return false;
+                if (state.coins < recipe.coinsNeeded) return false;
+                if (state.exchangeTokens < recipe.tokensNeeded) return false;
+                if (sacrificeIds.length !== recipe.countriesNeeded) return false;
+
+                const newInventory = { ...state.inventory };
+                const newColorMap = { ...state.colorMap };
+
+                for (const sid of sacrificeIds) {
+                    if (!newInventory[sid] || newInventory[sid] <= 0) return false;
+                    newInventory[sid] -= 1;
+                    if (newInventory[sid] <= 0) {
+                        delete newInventory[sid];
+                        delete newColorMap[sid];
+                    }
+                }
+
+                // Add exchange country
+                const isNew = !newInventory[recipe.countryId] || newInventory[recipe.countryId] <= 0;
+                newInventory[recipe.countryId] = (newInventory[recipe.countryId] || 0) + 1;
+                if (isNew) {
+                    newColorMap[recipe.countryId] = assignColor(recipe.countryId, newColorMap);
+                }
+
+                set({
+                    inventory: newInventory,
+                    colorMap: newColorMap,
+                    coins: state.coins - recipe.coinsNeeded,
+                    exchangeTokens: state.exchangeTokens - recipe.tokensNeeded,
+                });
+                return true;
+            },
+
+            // Token redemption
+            redeemTokens: (countryId) => {
+                const state = get();
+                if (state.exchangeTokens < TOKEN_REDEEM_COST) return false;
+                if (EXCHANGE_EXCLUSIVE_IDS.includes(countryId)) return false;
+                set({ exchangeTokens: state.exchangeTokens - TOKEN_REDEEM_COST });
+                get().addToInventory(countryId);
+                return true;
+            },
+
+            // GeoPass
+            unlockGeopassTier: () => {
+                const state = get();
+                if (state.geopassCredits < 300) return false;
+                if (state.geopassTier >= 100) return false;
+                set({
+                    geopassCredits: state.geopassCredits - 300,
+                    geopassTier: state.geopassTier + 1,
+                });
+                return true;
+            },
+
+            claimGeopassReward: (tier, track) => {
+                const state = get();
+                if (tier > state.geopassTier) return null;
+                if (state.geopassClaimed[track]?.includes(tier)) return null;
+                if (track === 'plus' && !state.geopassPlusActive) return null;
+
+                const rewardData = GEOPASS_REWARDS[tier - 1];
+                if (!rewardData) return null;
+                const reward = rewardData[track];
+                if (!reward) return null;
+
+                // Mark as claimed
+                const newClaimed = { ...state.geopassClaimed };
+                newClaimed[track] = [...(newClaimed[track] || []), tier];
+                set({ geopassClaimed: newClaimed });
+
+                // Apply reward
+                switch (reward.type) {
+                    case 'coins':
+                        set({ coins: get().coins + reward.amount });
+                        break;
+                    case 'exchangeTokens':
+                        set({ exchangeTokens: get().exchangeTokens + reward.amount });
+                        break;
+                    case 'geopassCredits':
+                        set({ geopassCredits: get().geopassCredits + reward.amount });
+                        break;
+                    case 'wildcard': {
+                        const newWc = { ...get().wildcards };
+                        newWc[reward.wildcard] = (newWc[reward.wildcard] || 0) + 1;
+                        set({ wildcards: newWc });
+                        break;
+                    }
+                    case 'levelPoints':
+                        get().addLevelPoints(reward.amount);
+                        break;
+                    case 'levelUp':
+                        get().gainLevels(reward.levels || 1);
+                        break;
+                    case 'countryPack':
+                    case 'countryPick':
+                    case 'specialPick':
+                        // UI handles these — just return the reward
+                        break;
+                }
+
+                return reward;
+            },
+
+            toggleGeopassPlus: () => set((state) => ({ geopassPlusActive: !state.geopassPlusActive })),
+
+            // Quiz settings
+            setQuizCategory: (cat) => set({ quizCategory: cat }),
+            setQuizDifficulty: (diff) => set({ quizDifficulty: diff }),
+
+            // Wildcards
+            useWildcard: (type) => {
+                const state = get();
+                if (!state.wildcards[type] || state.wildcards[type] <= 0) return false;
+                if (!state.quizState || state.quizState.isGameOver) return false;
+
+                const newWildcards = { ...state.wildcards };
+                newWildcards[type] -= 1;
+
+                const qs = { ...state.quizState };
+
+                switch (type) {
+                    case 'fiftyFifty': {
+                        // Eliminate 2 random wrong options
+                        const wrongIndices = [];
+                        for (let i = 0; i < qs.currentQuestion.options.length; i++) {
+                            if (i !== qs.currentQuestion.correctIndex) wrongIndices.push(i);
+                        }
+                        const shuffled = wrongIndices.sort(() => Math.random() - 0.5);
+                        qs.eliminatedOptions = shuffled.slice(0, 2);
+                        break;
+                    }
+                    case 'regionReveal': {
+                        qs.revealedRegion = qs.currentQuestion.countryRegion;
+                        break;
+                    }
+                    case 'timeFreeze': {
+                        qs.timerFrozen = true;
+                        break;
+                    }
+                    case 'skip': {
+                        // Auto-advance: new question, score+1, clear wildcard state
+                        const newQuestion = generateQuestion(state.quizCategory, state.quizDifficulty);
+                        qs.score = qs.score + 1;
+                        qs.questionIndex = qs.questionIndex + 1;
+                        qs.currentQuestion = newQuestion;
+                        qs.eliminatedOptions = [];
+                        qs.revealedRegion = null;
+                        qs.timerFrozen = false;
+                        qs.lastAnswer = null;
+                        break;
+                    }
+                }
+
+                set({ wildcards: newWildcards, quizState: qs });
+                return true;
+            },
+
+            // Quiz
+            startQuiz: () => {
+                const state = get();
+                const question = generateQuestion(state.quizCategory, state.quizDifficulty);
+                set({
+                    currentView: 'quiz',
+                    quizState: {
+                        score: 0,
+                        questionIndex: 0,
+                        currentQuestion: question,
+                        isGameOver: false,
+                        lastAnswer: null,
+                        eliminatedOptions: [],
+                        revealedRegion: null,
+                        timerFrozen: false,
+                    }
+                });
+                return true;
+            },
+
+            answerQuestion: (answerIndex) => {
+                const state = get();
+                if (!state.quizState || state.quizState.isGameOver) return;
+
+                const { currentQuestion, score } = state.quizState;
+                const isCorrect = answerIndex === currentQuestion.correctIndex;
+
+                if (isCorrect) {
+                    const newScore = score + 1;
+                    const newQuestion = generateQuestion(state.quizCategory, state.quizDifficulty);
+                    set({
+                        quizState: {
+                            ...state.quizState,
+                            score: newScore,
+                            questionIndex: state.quizState.questionIndex + 1,
+                            currentQuestion: newQuestion,
+                            lastAnswer: { isCorrect: true, selectedIndex: answerIndex },
+                            eliminatedOptions: [],
+                            revealedRegion: null,
+                            timerFrozen: false,
+                        }
+                    });
+                } else {
+                    // Game over: award coins, LP, credits
+                    const earnedCoins = score * COINS_PER_CORRECT;
+                    const earnedLP = score * LP_PER_CORRECT;
+                    const earnedCredits = score * CREDITS_PER_CORRECT;
+
+                    set({
+                        coins: state.coins + earnedCoins,
+                        geopassCredits: state.geopassCredits + earnedCredits,
+                        quizState: {
+                            ...state.quizState,
+                            isGameOver: true,
+                            lastAnswer: { isCorrect: false, selectedIndex: answerIndex, correctIndex: currentQuestion.correctIndex },
+                            earnedCoins,
+                            earnedLP,
+                            earnedCredits,
+                        }
+                    });
+                    // Add LP (may trigger level-ups)
+                    get().addLevelPoints(earnedLP);
+                }
+            },
+
+            endQuiz: () => set({
+                currentView: 'dashboard',
+                quizState: null,
+            }),
+
+            // Reset
+            clearData: () => {
+                localStorage.removeItem('geocollect-game');
+                set({
+                    coins: 0,
+                    inventory: {},
+                    colorMap: {},
+                    level: 0,
+                    levelPoints: 0,
+                    geopassCredits: 0,
+                    geopassTier: 0,
+                    geopassPlusActive: false,
+                    geopassClaimed: { free: [], plus: [] },
+                    exchangeTokens: 0,
+                    wildcards: { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 },
+                    quizCategory: 'general',
+                    quizDifficulty: 'normal',
+                    currentView: 'dashboard',
+                    selectedCountry: null,
+                    quizState: null,
+                });
+            },
+        }),
+        {
+            name: 'geocollect-game',
+            version: 2,
+            migrate: (persisted, version) => {
+                if (version < 2 && persisted) {
+                    if (persisted.collectedCountries && !persisted.inventory) {
+                        const inventory = {};
+                        for (const id of persisted.collectedCountries) inventory[id] = 1;
+                        persisted.inventory = inventory;
+                        delete persisted.collectedCountries;
+                        delete persisted.currentRegionIndex;
+                    }
+                    persisted.level = persisted.level ?? 0;
+                    persisted.levelPoints = persisted.levelPoints ?? 0;
+                    persisted.geopassCredits = persisted.geopassCredits ?? 0;
+                    persisted.geopassTier = persisted.geopassTier ?? 0;
+                    persisted.geopassPlusActive = persisted.geopassPlusActive ?? false;
+                    persisted.geopassClaimed = persisted.geopassClaimed ?? { free: [], plus: [] };
+                    persisted.exchangeTokens = persisted.exchangeTokens ?? 0;
+                    persisted.wildcards = persisted.wildcards ?? { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 };
+                    persisted.quizCategory = persisted.quizCategory ?? 'general';
+                    persisted.quizDifficulty = persisted.quizDifficulty ?? 'normal';
+                }
+                return persisted;
+            },
+            partialize: (state) => ({
+                coins: state.coins,
+                inventory: state.inventory,
+                colorMap: state.colorMap,
+                level: state.level,
+                levelPoints: state.levelPoints,
+                geopassCredits: state.geopassCredits,
+                geopassTier: state.geopassTier,
+                geopassPlusActive: state.geopassPlusActive,
+                geopassClaimed: state.geopassClaimed,
+                exchangeTokens: state.exchangeTokens,
+                wildcards: state.wildcards,
+                quizCategory: state.quizCategory,
+                quizDifficulty: state.quizDifficulty,
+            }),
+        }
+    )
+);
+
+export { countriesData, EXCHANGE_EXCLUSIVE_IDS, EXCHANGE_RECIPES, GEOPASS_REWARDS, lpRequiredForLevel };
 export default useGameStore;
