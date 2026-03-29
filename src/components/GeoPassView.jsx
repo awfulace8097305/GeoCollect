@@ -1,108 +1,119 @@
 import useGameStore, { GEOPASS_REWARDS } from '../store/gameStore';
 
-function rewardText(reward) {
+function rewardIcon(reward) {
+  if (!reward) return '—';
+  switch (reward.type) {
+    case 'coins': return '🪙';
+    case 'exchangeTokens': return '🔄';
+    case 'levelPoints': return '⭐';
+    case 'geopassCredits': return '🎫';
+    case 'wildcard': return '🃏';
+    case 'countryPack': return '📦';
+    case 'countryPick': return '🎁';
+    case 'specialPick': return '🌟';
+    case 'levelUp': return '⬆️';
+    default: return '?';
+  }
+}
+
+function rewardLabel(reward) {
   if (!reward) return '';
   switch (reward.type) {
-    case 'coins':
-      return `\u{1FA99} ${reward.amount}`;
-    case 'exchangeTokens':
-      return `\u{1F504} ${reward.amount}`;
-    case 'levelPoints':
-      return `\u2B50 ${reward.amount} LP`;
-    case 'geopassCredits':
-      return `\u{1F3AB} ${reward.amount}`;
+    case 'coins': return `${reward.amount}`;
+    case 'exchangeTokens': return `${reward.amount}`;
+    case 'levelPoints': return `${reward.amount} LP`;
+    case 'geopassCredits': return `${reward.amount}`;
     case 'wildcard': {
-      const icons = { fiftyFifty: '\u{1F0CF}', regionReveal: '\u{1F5FA}', timeFreeze: '\u2744\uFE0F', skip: '\u23ED\uFE0F' };
-      return icons[reward.wildcard] || '\u{1F0CF}';
+      const names = { fiftyFifty: '50/50', regionReveal: 'Region', timeFreeze: 'Freeze', skip: 'Skip' };
+      return names[reward.wildcard] || '';
     }
-    case 'countryPack':
-      return '\u{1F4E6} Pack';
-    case 'countryPick':
-      return '\u{1F381} Pick';
-    case 'specialPick':
-      return '\u{1F31F} Special';
-    case 'levelUp':
-      return `\u2B06\uFE0F +${reward.levels} Lv`;
-    default:
-      return '?';
+    case 'countryPack': return 'Pack';
+    case 'countryPick': return 'Pick';
+    case 'specialPick': return 'Special';
+    case 'levelUp': return `+${reward.levels} Lv`;
+    default: return '';
   }
+}
+
+function isRareReward(reward) {
+  if (!reward) return false;
+  return ['countryPack', 'countryPick', 'specialPick', 'levelUp'].includes(reward.type);
 }
 
 export default function GeoPassView() {
   const {
-    geopassCredits,
-    geopassTier,
-    geopassPlusActive,
-    geopassClaimed,
-    unlockGeopassTier,
-    claimGeopassReward,
-    toggleGeopassPlus,
+    geopassCredits, geopassTier, geopassPlusActive, geopassClaimed,
+    unlockGeopassTier, claimGeopassReward, toggleGeopassPlus,
   } = useGameStore();
 
-  const handleClaim = (tier, track) => {
-    claimGeopassReward(tier, track);
-  };
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+    <div className="geopass-container">
+      {/* Header */}
       <div className="geopass-header">
-        <div className="geopass-toggle" onClick={toggleGeopassPlus}>
-          <span>GeoPass+</span>
-          <div className={`geopass-toggle-switch ${geopassPlusActive ? 'active' : ''}`} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>GeoPass</h2>
+          <div className="geopass-credits">🎫 {geopassCredits}</div>
         </div>
-        <div className="geopass-credits">{'\u{1F3AB}'} {geopassCredits}</div>
-        <button
-          className="pack-btn"
-          disabled={geopassCredits < 300 || geopassTier >= 100}
-          onClick={unlockGeopassTier}
-        >
-          Unlock Next (300)
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div className="geopass-toggle" onClick={toggleGeopassPlus}>
+            <span>GeoPass+</span>
+            <div className={`geopass-toggle-switch ${geopassPlusActive ? 'active' : ''}`} />
+          </div>
+          <button
+            className="pack-btn"
+            disabled={geopassCredits < 300 || geopassTier >= 100}
+            onClick={unlockGeopassTier}
+          >
+            Unlock Next (300 🎫)
+          </button>
+        </div>
       </div>
 
-      <div className="geopass-track">
-        {GEOPASS_REWARDS.map((entry) => {
+      {/* Reward Road */}
+      <div className="geopass-road">
+        {GEOPASS_REWARDS.map((entry, i) => {
           const isLocked = entry.tier > geopassTier;
-          const isCurrent = entry.tier === geopassTier;
+          const isUnlocked = entry.tier <= geopassTier;
           const freeClaimed = geopassClaimed.free?.includes(entry.tier);
           const plusClaimed = geopassClaimed.plus?.includes(entry.tier);
-          const allClaimed = freeClaimed && (plusClaimed || !geopassPlusActive || !entry.plus);
-
-          let tierClass = 'geopass-tier';
-          if (isLocked) tierClass += ' locked';
-          else if (isCurrent) tierClass += ' current';
-          else if (allClaimed) tierClass += ' claimed';
-
-          const canClaimFree = !isLocked && !freeClaimed;
-          const canClaimPlus = !isLocked && !plusClaimed && geopassPlusActive && entry.plus;
+          const canClaimFree = isUnlocked && !freeClaimed;
+          const canClaimPlus = isUnlocked && !plusClaimed && geopassPlusActive && entry.plus;
 
           return (
-            <div key={entry.tier} className={tierClass}>
-              <div className="geopass-tier-num">Tier {entry.tier}</div>
-              <div className="geopass-reward-line">{rewardText(entry.free)}</div>
-              {entry.plus ? (
-                <div className={`geopass-reward-line plus ${!geopassPlusActive ? 'inactive' : ''}`}>
-                  {rewardText(entry.plus)}
+            <div key={entry.tier} className="geopass-node-group">
+              {/* Connector line */}
+              {i > 0 && (
+                <div className={`geopass-connector ${isUnlocked ? 'filled' : ''}`} />
+              )}
+
+              <div className="geopass-node-stack">
+                {/* Plus reward (top) */}
+                <div
+                  className={`geopass-reward-node plus ${isLocked ? 'locked' : ''} ${plusClaimed ? 'claimed' : ''} ${!geopassPlusActive ? 'inactive' : ''} ${isRareReward(entry.plus) ? 'rare' : ''}`}
+                  onClick={() => canClaimPlus && claimGeopassReward(entry.tier, 'plus')}
+                  style={{ cursor: canClaimPlus ? 'pointer' : 'default' }}
+                >
+                  <span className="geopass-reward-icon">{entry.plus ? rewardIcon(entry.plus) : '—'}</span>
+                  <span className="geopass-reward-label">{entry.plus ? rewardLabel(entry.plus) : ''}</span>
+                  {canClaimPlus && <div className="geopass-claim-dot" />}
                 </div>
-              ) : (
-                <div className="geopass-reward-line plus inactive">&mdash;</div>
-              )}
-              {isLocked ? (
-                <div style={{ marginTop: 8, fontSize: '1rem', opacity: 0.4 }}>{'\u{1F512}'}</div>
-              ) : (
-                <>
-                  {canClaimFree && (
-                    <button className="geopass-claim-btn" onClick={() => handleClaim(entry.tier, 'free')}>
-                      Claim Free
-                    </button>
-                  )}
-                  {canClaimPlus && (
-                    <button className="geopass-claim-btn" style={{ background: '#f59e0b' }} onClick={() => handleClaim(entry.tier, 'plus')}>
-                      Claim+
-                    </button>
-                  )}
-                </>
-              )}
+
+                {/* Tier number */}
+                <div className={`geopass-tier-badge ${isUnlocked ? 'unlocked' : ''}`}>
+                  {entry.tier}
+                </div>
+
+                {/* Free reward (bottom) */}
+                <div
+                  className={`geopass-reward-node free ${isLocked ? 'locked' : ''} ${freeClaimed ? 'claimed' : ''} ${isRareReward(entry.free) ? 'rare' : ''}`}
+                  onClick={() => canClaimFree && claimGeopassReward(entry.tier, 'free')}
+                  style={{ cursor: canClaimFree ? 'pointer' : 'default' }}
+                >
+                  <span className="geopass-reward-icon">{rewardIcon(entry.free)}</span>
+                  <span className="geopass-reward-label">{rewardLabel(entry.free)}</span>
+                  {canClaimFree && <div className="geopass-claim-dot" />}
+                </div>
+              </div>
             </div>
           );
         })}

@@ -42,7 +42,7 @@ export default function InventoryView() {
   );
 
   return (
-    <div className="inventory-view" onClick={e => e.stopPropagation()}>
+    <div className="inventory-view">
       <div className="inventory-header">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>

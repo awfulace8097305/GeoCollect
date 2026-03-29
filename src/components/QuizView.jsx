@@ -85,7 +85,7 @@ export default function QuizView() {
   // --- SELECTION SCREEN ---
   if (!quizState) {
     return (
-      <div className="quiz-view" onClick={(e) => e.stopPropagation()}>
+      <div className="quiz-view" >
         <div className="quiz-card quiz-select-screen">
           <div className="quiz-country-flag">🧠</div>
           <div className="quiz-question">Choose Your Challenge</div>
@@ -121,7 +121,10 @@ export default function QuizView() {
           </div>
 
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
-            Earn 5 coins, 60 LP, and 30 GeoPass Credits per correct answer. 10 seconds per question!
+            {quizDifficulty === 'easy' && 'Earn 3 coins, 30 LP, and 15 Credits per correct answer.'}
+            {quizDifficulty === 'normal' && 'Earn 5 coins, 60 LP, and 30 Credits per correct answer.'}
+            {quizDifficulty === 'hard' && 'Earn 10 coins, 100 LP, and 50 Credits per correct answer.'}
+            {' '}10 seconds per question!
           </p>
 
           <button className="btn-primary" onClick={() => startQuiz()} style={{ marginTop: '16px' }}>
@@ -136,7 +139,7 @@ export default function QuizView() {
   if (quizState.isGameOver) {
     const { score, earnedCoins = 0, earnedLP = 0, earnedCredits = 0 } = quizState;
     return (
-      <div className="quiz-view" onClick={(e) => e.stopPropagation()}>
+      <div className="quiz-view" >
         <div className="game-over" style={{ animation: 'slideUp 0.4s ease' }}>
           <div className="game-over-title">Game Over!</div>
           <div className="game-over-score">{score}</div>
@@ -177,7 +180,7 @@ export default function QuizView() {
   };
 
   return (
-    <div className="quiz-view" onClick={(e) => e.stopPropagation()}>
+    <div className="quiz-view" >
       <div className="quiz-score-bar">
         <div className="quiz-score">
           Score: <span>{score}</span>
@@ -186,7 +189,7 @@ export default function QuizView() {
           Question #{quizState.questionIndex + 1}
         </div>
         <div className="quiz-score">
-          🪙 +{score * 5}
+          🪙 +{score * (quizDifficulty === 'easy' ? 3 : quizDifficulty === 'hard' ? 10 : 5)}
         </div>
       </div>
 

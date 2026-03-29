@@ -138,7 +138,8 @@ export default function WorldMap() {
     const currentTransformRef = useRef(d3.zoomIdentity);
     const showingInfoForRef = useRef(null);
 
-    const collectedCountries = useGameStore(s => s.getCollectedCountries());
+    const inventory = useGameStore(s => s.inventory);
+    const collectedCountries = Object.keys(inventory).filter(id => inventory[id] > 0);
     const colorMap = useGameStore(s => s.colorMap);
     const level = useGameStore(s => s.level);
     const levelPoints = useGameStore(s => s.levelPoints);
@@ -224,7 +225,7 @@ export default function WorldMap() {
         const country = countriesData.countries.find(c => c.id === id);
         if (!country) return;
 
-        const collectedSet = new Set(useGameStore.getState().getCollectedCountries());
+        const collectedSet = new Set(Object.keys(useGameStore.getState().inventory || {}).filter(id => useGameStore.getState().inventory[id] > 0));
 
         if (collectedSet.has(id)) {
             const svg = d3.select(svgRef.current);
@@ -271,7 +272,7 @@ export default function WorldMap() {
         const country = countriesData.countries.find(c => c.id === id);
         if (!country) return;
 
-        const collectedSet = new Set(useGameStore.getState().getCollectedCountries());
+        const collectedSet = new Set(Object.keys(useGameStore.getState().inventory || {}).filter(id => useGameStore.getState().inventory[id] > 0));
 
         if (collectedSet.has(id)) {
             const coords = CAPITAL_COORDS[id];

@@ -29,7 +29,7 @@ export default function ShopView() {
   );
 
   return (
-    <div className="shop-view" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <div className="shop-view">
       <div className="shop-tabs">
         {['packs', 'exchanges', 'geopass'].map((tab) => (
           <button

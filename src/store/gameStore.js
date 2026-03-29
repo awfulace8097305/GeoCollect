@@ -6,9 +6,11 @@ import { EXCHANGE_RECIPES, EXCHANGE_EXCLUSIVE_IDS } from '../data/exchange-recip
 import { GEOPASS_REWARDS } from '../data/geopass-rewards.js';
 
 const STARTING_COINS = 0;
-const COINS_PER_CORRECT = 5;
-const LP_PER_CORRECT = 60;
-const CREDITS_PER_CORRECT = 30;
+const REWARDS_BY_DIFFICULTY = {
+  easy:   { coins: 3,  lp: 30,  credits: 15 },
+  normal: { coins: 5,  lp: 60,  credits: 30 },
+  hard:   { coins: 10, lp: 100, credits: 50 },
+};
 const PACK_COST = 1000;
 const TOKEN_REDEEM_COST = 100;
 const SELL_TOKEN_REWARD = 5;
@@ -968,10 +970,11 @@ const useGameStore = create(
                         }
                     });
                 } else {
-                    // Game over: award coins, LP, credits
-                    const earnedCoins = score * COINS_PER_CORRECT;
-                    const earnedLP = score * LP_PER_CORRECT;
-                    const earnedCredits = score * CREDITS_PER_CORRECT;
+                    // Game over: award coins, LP, credits (scaled by difficulty)
+                    const diff = REWARDS_BY_DIFFICULTY[state.quizDifficulty] || REWARDS_BY_DIFFICULTY.normal;
+                    const earnedCoins = score * diff.coins;
+                    const earnedLP = score * diff.lp;
+                    const earnedCredits = score * diff.credits;
 
                     set({
                         coins: state.coins + earnedCoins,

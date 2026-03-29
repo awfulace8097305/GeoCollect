@@ -84,25 +84,10 @@ function App() {
       </nav>
 
       <main className="main-content">
-        <WorldMap />
-
-        {currentView === 'shop' && (
-          <div className="overlay-wrapper" onClick={() => setView('dashboard')}>
-            <ShopView />
-          </div>
-        )}
-
-        {currentView === 'quiz' && (
-          <div className="overlay-wrapper" onClick={() => setView('dashboard')}>
-            <QuizView />
-          </div>
-        )}
-
-        {currentView === 'inventory' && (
-          <div className="overlay-wrapper" onClick={() => setView('dashboard')}>
-            <InventoryView />
-          </div>
-        )}
+        {currentView === 'dashboard' && <WorldMap />}
+        {currentView === 'shop' && <ShopView />}
+        {currentView === 'quiz' && <QuizView />}
+        {currentView === 'inventory' && <InventoryView />}
       </main>
 
       {/* Clear data confirmation modal */}
