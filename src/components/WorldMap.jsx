@@ -464,8 +464,10 @@ export default function WorldMap() {
                 // Fade out dots when zoomed in enough to reveal native country shape
                 pointGroup.style('opacity', k > 8 ? Math.max(0, 1 - (k - 8) / 4) : 1);
 
-                // If user manually pans or zooms, clear sidebar/overlay so labels vanish
-                if (event.sourceEvent) {
+                // If user manually pans or zooms (mouse/touch/wheel), clear labels
+                // But NOT during programmatic transitions (which have no direct user event)
+                const src = event.sourceEvent;
+                if (src && (src.type === 'mousedown' || src.type === 'wheel' || src.type === 'touchstart' || src.type === 'dblclick')) {
                     clearOverlayAndSidebar();
                 }
             });
