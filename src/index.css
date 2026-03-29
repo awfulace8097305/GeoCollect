@@ -1580,22 +1580,101 @@ body {
 .sacrifice-item-flag { font-size: 1.5rem; }
 .sacrifice-item-name { font-size: 0.7rem; margin-top: 4px; color: var(--text-secondary); }
 
-/* GeoPass Reward Road */
+/* GeoPass — FC Mobile Star Pass Style */
 .geopass-container {
   display: flex;
   flex-direction: column;
   flex: 1;
   overflow: hidden;
 }
-.geopass-header {
+
+/* Top section: featured card + info */
+.geopass-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 48px;
+  gap: 32px;
+  padding: 24px 48px;
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: stretch;
+}
+.geopass-featured {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 12px;
   flex-shrink: 0;
+}
+.geopass-featured-card {
+  width: 180px;
+  padding: 20px 16px;
+  background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(245,158,11,0.05));
+  border: 2px solid rgba(245,158,11,0.4);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.geopass-featured-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 20%, rgba(245,158,11,0.2), transparent 70%);
+  pointer-events: none;
+}
+.geopass-featured-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: white;
+  border-radius: var(--radius-full);
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+.geopass-featured-icon { font-size: 2.5rem; margin-bottom: 4px; }
+.geopass-featured-title { font-weight: 800; font-size: 1rem; margin-bottom: 4px; }
+.geopass-featured-flags { font-size: 1.5rem; letter-spacing: 4px; margin-bottom: 4px; }
+.geopass-featured-desc { font-size: 0.75rem; color: var(--text-muted); }
+.geopass-featured-tier { font-size: 0.7rem; color: rgba(245,158,11,0.8); font-weight: 600; margin-top: 4px; }
+.geopass-purchase-btn {
+  padding: 10px 28px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: white;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.geopass-purchase-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.geopass-purchased-badge {
+  padding: 8px 20px;
+  background: rgba(34,197,94,0.1);
+  border: 1px solid rgba(34,197,94,0.3);
+  border-radius: var(--radius-full);
+  color: #22c55e;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Info section (right of featured) */
+.geopass-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+.geopass-info-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 .geopass-credits {
   padding: 6px 14px;
@@ -1606,168 +1685,144 @@ body {
   font-weight: 700;
   color: #3b82f6;
 }
-.geopass-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.85rem;
+.geopass-unlock-btn {
+  padding: 8px 20px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: white;
+  font-family: inherit;
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--text-secondary);
   cursor: pointer;
+  transition: all var(--transition-fast);
 }
-.geopass-toggle-switch {
-  width: 40px;
-  height: 22px;
-  border-radius: 11px;
-  background: rgba(255,255,255,0.15);
-  position: relative;
-  transition: background 0.2s;
-}
-.geopass-toggle-switch.active { background: #f59e0b; }
-.geopass-toggle-switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: white;
-  transition: transform 0.2s;
-}
-.geopass-toggle-switch.active::after { transform: translateX(18px); }
-
-/* Reward Road - horizontal scroll */
-.geopass-road {
-  display: flex;
-  align-items: center;
-  padding: 32px 48px;
-  overflow-x: auto;
+.geopass-unlock-btn:hover:not(:disabled) { background: var(--accent-dark); }
+.geopass-unlock-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.geopass-progress { display: flex; align-items: center; gap: 12px; }
+.geopass-progress-bar {
   flex: 1;
-  gap: 0;
+  height: 8px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 4px;
+  overflow: hidden;
+  max-width: 300px;
+}
+.geopass-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+.geopass-progress-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
-.geopass-node-group {
+/* Reward Road — two rows */
+.geopass-road-wrapper {
+  flex: 1;
   display: flex;
-  align-items: center;
+  overflow: hidden;
+}
+.geopass-road-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 32px;
+  padding: 20px 0 20px 24px;
   flex-shrink: 0;
 }
-
-/* Connector line between nodes */
-.geopass-connector {
-  width: 32px;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
+.geopass-row-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  writing-mode: horizontal-tb;
 }
-.geopass-connector.filled {
-  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+.geopass-row-label.plus { color: #f59e0b; }
+.geopass-row-label.free { color: var(--accent-light); }
+
+.geopass-road {
+  display: flex;
+  gap: 4px;
+  padding: 20px 24px;
+  overflow-x: auto;
+  flex: 1;
+  align-items: center;
 }
 
-/* Node stack: plus on top, tier badge in middle, free on bottom */
-.geopass-node-stack {
+.geopass-column {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  width: 80px;
+  gap: 4px;
+  flex-shrink: 0;
+  width: 72px;
 }
 
-/* Tier number badge */
-.geopass-tier-badge {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  border: 2px solid rgba(255, 255, 255, 0.15);
+/* Tier number between rows */
+.gp-tier-num {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.2);
+  height: 16px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 0.65rem;
-  font-weight: 800;
-  color: var(--text-muted);
-  transition: all 0.2s;
 }
-.geopass-tier-badge.unlocked {
-  background: var(--accent);
-  border-color: var(--accent-light);
-  color: white;
-}
+.gp-tier-num.active { color: var(--accent-light); }
 
 /* Reward nodes */
-.geopass-reward-node {
+.gp-node {
   width: 64px;
-  height: 56px;
-  border-radius: var(--radius-md);
+  height: 58px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   position: relative;
-  transition: all 0.2s;
+  cursor: default;
+  transition: all 0.15s;
 }
 
-.geopass-reward-node.free {
+.gp-node.free {
   background: var(--bg-card);
   border: 1.5px solid var(--border);
 }
-.geopass-reward-node.free.locked {
-  opacity: 0.3;
+.gp-node.plus {
+  background: rgba(245,158,11,0.06);
+  border: 1.5px solid rgba(245,158,11,0.2);
 }
-.geopass-reward-node.free.claimed {
-  opacity: 0.4;
-  border-style: dashed;
-}
-.geopass-reward-node.free:not(.locked):not(.claimed):hover {
+.gp-node.locked { opacity: 0.25; }
+.gp-node.claimed { opacity: 0.35; border-style: dashed; }
+.gp-node.inactive { opacity: 0.12; }
+.gp-node.rare { border-width: 2px; }
+.gp-node.rare.free { border-color: rgba(99,102,241,0.5); background: rgba(99,102,241,0.06); }
+.gp-node.rare.plus { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.1); }
+.gp-node.claimable { cursor: pointer; }
+.gp-node.claimable.free:hover {
   border-color: var(--accent);
-  background: rgba(99, 102, 241, 0.1);
-  transform: translateY(2px);
+  background: rgba(99,102,241,0.12);
+  transform: scale(1.06);
 }
-.geopass-reward-node.free.rare {
-  border-color: rgba(99, 102, 241, 0.4);
-  background: rgba(99, 102, 241, 0.05);
-}
-
-.geopass-reward-node.plus {
-  background: rgba(245, 158, 11, 0.08);
-  border: 1.5px solid rgba(245, 158, 11, 0.25);
-}
-.geopass-reward-node.plus.locked {
-  opacity: 0.3;
-}
-.geopass-reward-node.plus.inactive {
-  opacity: 0.15;
-}
-.geopass-reward-node.plus.claimed {
-  opacity: 0.4;
-  border-style: dashed;
-}
-.geopass-reward-node.plus:not(.locked):not(.claimed):not(.inactive):hover {
+.gp-node.claimable.plus:hover {
   border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.15);
-  transform: translateY(-2px);
-}
-.geopass-reward-node.plus.rare {
-  border-color: rgba(245, 158, 11, 0.5);
-  background: rgba(245, 158, 11, 0.1);
+  background: rgba(245,158,11,0.15);
+  transform: scale(1.06);
 }
 
-.geopass-reward-icon {
-  font-size: 1.2rem;
-  line-height: 1;
-}
-.geopass-reward-label {
-  font-size: 0.6rem;
+.gp-icon { font-size: 1.3rem; line-height: 1; }
+.gp-label {
+  font-size: 0.55rem;
   font-weight: 700;
   color: var(--text-muted);
 }
-.geopass-reward-node.plus .geopass-reward-label {
-  color: #f59e0b;
-}
+.gp-node.plus .gp-label { color: #f59e0b; }
 
-/* Claim indicator dot */
-.geopass-claim-dot {
+.gp-claim-pip {
   position: absolute;
   top: -3px;
   right: -3px;
@@ -1777,6 +1832,182 @@ body {
   background: #22c55e;
   border: 2px solid var(--bg-primary);
   animation: pulse 1.5s infinite;
+}
+
+/* Bottom bar: Collect All */
+.geopass-bottom-bar {
+  padding: 12px 48px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+.geopass-claim-all-btn {
+  padding: 10px 32px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: white;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  transition: all var(--transition-fast);
+}
+.geopass-claim-all-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+/* GeoPass+ Banner in Shop */
+.geopass-plus-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 48px;
+  background: linear-gradient(90deg, rgba(245,158,11,0.08), rgba(245,158,11,0.02));
+  border-bottom: 1px solid rgba(245,158,11,0.2);
+}
+.geopass-plus-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.geopass-plus-banner-icon { font-size: 2rem; }
+
+/* Pack Detail Modal */
+.pack-detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+.pack-detail-modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  width: 90vw;
+  max-width: 480px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: slideUp 0.3s ease;
+}
+.pack-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.pack-detail-close {
+  width: 32px; height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.pack-detail-close:hover { background: rgba(255,255,255,0.05); }
+.pack-detail-back {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.pack-detail-back:hover { background: rgba(255,255,255,0.05); }
+.pack-detail-subtitle {
+  padding: 12px 24px 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.pack-detail-drops {
+  padding: 8px 24px;
+  flex: 1;
+  overflow-y: auto;
+}
+.pack-drop-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.pack-drop-row.clickable { cursor: pointer; }
+.pack-drop-row.clickable:hover { background: rgba(255,255,255,0.03); margin: 0 -8px; padding: 12px 8px; border-radius: var(--radius-sm); }
+.pack-drop-icon { font-size: 1.2rem; width: 28px; text-align: center; }
+.pack-drop-desc { flex: 1; font-size: 0.85rem; }
+.pack-drop-chance {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-light);
+  min-width: 40px;
+  text-align: right;
+}
+.pack-drop-arrow { color: var(--text-muted); }
+.pack-detail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+}
+.pack-detail-cost {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--coin);
+}
+.pack-detail-open-btn {
+  padding: 10px 32px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: white;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.pack-detail-open-btn:hover:not(:disabled) { background: var(--accent-dark); }
+.pack-detail-open-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Country pool view */
+.pack-country-pool {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 24px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.pack-pool-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+}
+.pack-pool-name { flex: 1; }
+.pack-pool-owned {
+  font-size: 0.6rem;
+  color: #22c55e;
+  font-weight: 600;
 }
 
 @keyframes pulse {
