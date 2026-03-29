@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
 import * as d3 from 'd3';
-import useGameStore, { countriesData } from '../store/gameStore';
+import useGameStore, { countriesData, lpRequiredForLevel } from '../store/gameStore';
 import worldGeoJson from '../data/world.geojson?raw';
 import coastlinesGeoJsonRaw from '../data/coastlines.geojson?raw';
 import toast from 'react-hot-toast';
@@ -138,9 +138,10 @@ export default function WorldMap() {
     const currentTransformRef = useRef(d3.zoomIdentity);
     const showingInfoForRef = useRef(null);
 
-    const collectedCountries = useGameStore(s => s.collectedCountries);
+    const collectedCountries = useGameStore(s => s.getCollectedCountries());
     const colorMap = useGameStore(s => s.colorMap);
-    const currentRegionIndex = useGameStore(s => s.currentRegionIndex);
+    const level = useGameStore(s => s.level);
+    const levelPoints = useGameStore(s => s.levelPoints);
 
     const [activeInfoCountry, setActiveInfoCountry] = useState(null);
 
@@ -148,6 +149,9 @@ export default function WorldMap() {
         if (infoGroupRef.current) infoGroupRef.current.selectAll('*').remove();
         showingInfoForRef.current = null;
         setActiveInfoCountry(null);
+        if (svgRef.current) {
+            d3.select(svgRef.current).selectAll('.country-path.selected').classed('selected', false);
+        }
     }, []);
 
     const showInfoOverlay = useCallback((countryId, zoomScale) => {
@@ -161,13 +165,21 @@ export default function WorldMap() {
 
         const projection = projectionRef.current;
 
-        // Labels much smaller relative to the country size
-        const labelScale = 1.6 / zoomScale;
-        const bigFont = 7 * labelScale;
-        const smallFont = 5 * labelScale;
-        const dotR = 2.0 * labelScale;
-        const smallDotR = 1.4 * labelScale;
-        const strokeW = 1 * labelScale;
+        // Target on-screen pixel sizes, then divide by zoomScale to get SVG units.
+        // Larger countries (lower zoom) → slightly smaller screen labels to not overwhelm.
+        // Smaller countries (higher zoom) → full-size readable labels.
+        const area = country.area || 1000;
+        let screenBig, screenSmall;
+        if (area > 2000000)      { screenBig = 13; screenSmall = 10; }   // Russia, Canada, USA, China, Brazil
+        else if (area > 500000)  { screenBig = 14; screenSmall = 11; }   // India, Argentina, Algeria
+        else if (area > 100000)  { screenBig = 15; screenSmall = 12; }   // France, Germany, Japan
+        else                     { screenBig = 16; screenSmall = 13; }   // Small countries
+
+        const bigFont = screenBig / zoomScale;
+        const smallFont = screenSmall / zoomScale;
+        const dotR = 5 / zoomScale;
+        const smallDotR = 4 / zoomScale;
+        const strokeW = 2 / zoomScale;
 
         // Capital dot
         const capCoords = CAPITAL_COORDS[countryId];
@@ -212,10 +224,14 @@ export default function WorldMap() {
         const country = countriesData.countries.find(c => c.id === id);
         if (!country) return;
 
-        const collectedSet = new Set(useGameStore.getState().collectedCountries);
+        const collectedSet = new Set(useGameStore.getState().getCollectedCountries());
 
         if (collectedSet.has(id)) {
             const svg = d3.select(svgRef.current);
+            // Clear previous selection, highlight new one
+            svg.selectAll('.country-path.selected').classed('selected', false);
+            svg.selectAll(`.country-path-${id}`).classed('selected', true);
+
             const width = svgRef.current.clientWidth;
             const height = svgRef.current.clientHeight;
             const bounds = pathRef.current.bounds(feature);
@@ -227,9 +243,9 @@ export default function WorldMap() {
             const cx = (bounds[0][0] + bounds[1][0]) / 2;
             const cy = (bounds[0][1] + bounds[1][1]) / 2;
 
-            // Calculate scale to fill a larger proportion (0.6 instead of 0.7 maybe)
-            const scale = 0.65 / Math.max(dx / width, dy / height);
-            const clampedScale = Math.max(1, Math.min(30, scale));
+            // Scale to fill the entire screen
+            const scale = 0.85 / Math.max(dx / width, dy / height);
+            const clampedScale = Math.max(1, Math.min(200, scale));
 
             const tx = (width / 2) - shiftX - clampedScale * cx;
             const ty = height / 2 - clampedScale * cy;
@@ -255,18 +271,22 @@ export default function WorldMap() {
         const country = countriesData.countries.find(c => c.id === id);
         if (!country) return;
 
-        const collectedSet = new Set(useGameStore.getState().collectedCountries);
+        const collectedSet = new Set(useGameStore.getState().getCollectedCountries());
 
         if (collectedSet.has(id)) {
             const coords = CAPITAL_COORDS[id];
             if (!coords) return;
             const svg = d3.select(svgRef.current);
+            // Clear previous selection, highlight new one
+            svg.selectAll('.country-path.selected').classed('selected', false);
+            svg.selectAll(`.country-path-${id}`).classed('selected', true);
+
             const width = svgRef.current.clientWidth;
             const height = svgRef.current.clientHeight;
             const [px, py] = projectionRef.current(coords);
 
             const shiftX = width > 768 ? 160 : 0;
-            const scale = 15;
+            const scale = 60;
             const tx = (width / 2) - shiftX - scale * px;
             const ty = height / 2 - scale * py;
             const transform = d3.zoomIdentity.translate(tx, ty).scale(scale);
@@ -345,7 +365,10 @@ export default function WorldMap() {
                 return `country-path country-path-${countryId} ${isCollected ? 'collected' : 'uncollected'}`;
             })
             .attr('d', path)
-            .attr('fill', '')
+            .style('fill', d => {
+                const countryId = GEOJSON_ID_MAP[d.id] || d.id;
+                return collectedSet.has(countryId) ? (colorMap[countryId] || '#4FC3F7') : '';
+            })
             .style('color', d => {
                 const countryId = GEOJSON_ID_MAP[d.id] || d.id;
                 return collectedSet.has(countryId) ? (colorMap[countryId] || '#4FC3F7') : 'transparent';
@@ -416,7 +439,7 @@ export default function WorldMap() {
 
         // Zoom behavior
         const zoom = d3.zoom()
-            .scaleExtent([1, 40])
+            .scaleExtent([1, 200])
             .translateExtent([[0, 0], [width, height]])
             .on('zoom', (event) => {
                 g.attr('transform', event.transform);
@@ -509,10 +532,14 @@ export default function WorldMap() {
 
                 <div className="dashboard-stats">
                     <div className="dash-stat">
-                        🌍 <strong>{collectedCountries.length}</strong> / 194
+                        🌍 <strong>{collectedCountries.length}</strong> / {countriesData.countries.length}
                     </div>
-                    <div className="dash-stat">
-                        📍 <strong>{countriesData.regions[currentRegionIndex]}</strong>
+                    <div className="dash-stat level-stat">
+                        <span>⭐ Lv.{level}</span>
+                        <div className="level-progress-bar">
+                            <div className="level-progress-fill" style={{ width: `${(levelPoints / lpRequiredForLevel(level)) * 100}%` }} />
+                        </div>
+                        <span className="level-progress-text">{levelPoints}/{lpRequiredForLevel(level)}</span>
                     </div>
                 </div>
 
