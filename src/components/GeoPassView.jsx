@@ -1,5 +1,7 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import useGameStore, { GEOPASS_REWARDS } from '../store/gameStore';
+import PackOpening from './PackOpening';
+import CountryPick from './CountryPick';
 
 function rewardIcon(reward) {
   if (!reward) return '—';
@@ -47,6 +49,9 @@ export default function GeoPassView() {
     claimGeopassReward, toggleGeopassPlus,
   } = useGameStore();
 
+  const { openPack } = useGameStore();
+  const [pendingPack, setPendingPack] = useState(null); // { result, name }
+  const [pendingPick, setPendingPick] = useState(null); // { options, title } or { title } for random
   const roadRef = useRef(null);
 
   // Auto-scroll to current progress on mount
@@ -71,9 +76,29 @@ export default function GeoPassView() {
     : [];
   const totalClaimable = claimableFree.length + claimablePlus.length;
 
+  const handleClaim = (tier, track) => {
+    const tierData = GEOPASS_REWARDS[tier - 1];
+    const reward = track === 'free' ? tierData?.free : tierData?.plus;
+
+    // Claim the tier first (marks it as claimed, applies non-pack/pick rewards)
+    claimGeopassReward(tier, track);
+
+    // If pack/pick, show the opening UI
+    if (reward?.type === 'countryPack') {
+      const result = openPack('general');
+      if (result) setPendingPack({ result, name: 'GeoPass Pack' });
+    } else if (reward?.type === 'countryPick') {
+      setPendingPick({ title: 'Country Pick' });
+    } else if (reward?.type === 'specialPick') {
+      setPendingPick({ options: reward.options, title: 'Special Pick' });
+    }
+  };
+
   const handleClaimAll = () => {
     for (const entry of claimableFree) {
+      const reward = entry.free;
       claimGeopassReward(entry.tier, 'free');
+      // Don't auto-open packs/picks in claim all — just claim the tier
     }
     for (const entry of claimablePlus) {
       claimGeopassReward(entry.tier, 'plus');
@@ -151,7 +176,7 @@ export default function GeoPassView() {
                 {/* Plus row */}
                 <div
                   className={`gp-node plus ${isLocked ? 'locked' : ''} ${plusClaimed ? 'claimed' : ''} ${!geopassPlusActive ? 'inactive' : ''} ${isRareReward(entry.plus) ? 'rare' : ''} ${canClaimPlus ? 'claimable' : ''}`}
-                  onClick={() => canClaimPlus && claimGeopassReward(entry.tier, 'plus')}
+                  onClick={() => canClaimPlus && handleClaim(entry.tier, 'plus')}
                 >
                   <span className="gp-icon">{entry.plus ? rewardIcon(entry.plus) : '🔒'}</span>
                   <span className="gp-label">{entry.plus ? rewardLabel(entry.plus) : ''}</span>
@@ -164,7 +189,7 @@ export default function GeoPassView() {
                 {/* Free row */}
                 <div
                   className={`gp-node free ${isLocked ? 'locked' : ''} ${freeClaimed ? 'claimed' : ''} ${isRareReward(entry.free) ? 'rare' : ''} ${canClaimFree ? 'claimable' : ''}`}
-                  onClick={() => canClaimFree && claimGeopassReward(entry.tier, 'free')}
+                  onClick={() => canClaimFree && handleClaim(entry.tier, 'free')}
                 >
                   <span className="gp-icon">{rewardIcon(entry.free)}</span>
                   <span className="gp-label">{rewardLabel(entry.free)}</span>
@@ -183,6 +208,24 @@ export default function GeoPassView() {
             COLLECT ALL ({totalClaimable})
           </button>
         </div>
+      )}
+
+      {/* Pack opening overlay */}
+      {pendingPack && (
+        <PackOpening
+          result={pendingPack.result}
+          packName={pendingPack.name}
+          onClose={() => setPendingPack(null)}
+        />
+      )}
+
+      {/* Country pick overlay */}
+      {pendingPick && (
+        <CountryPick
+          options={pendingPick.options}
+          title={pendingPick.title}
+          onClose={() => setPendingPick(null)}
+        />
       )}
     </div>
   );

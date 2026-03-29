@@ -16,7 +16,7 @@ const DROP_TABLE = [
 export default function ShopView() {
   const { coins, exchangeTokens, inventory, openPack, redeemTokens, geopassPlusActive, toggleGeopassPlus } = useGameStore();
   const [activeTab, setActiveTab] = useState('packs');
-  const [packResult, setPackResult] = useState(null);
+  const [packResult, setPackResult] = useState(null); // { result, name }
   const [tokenRedeemOpen, setTokenRedeemOpen] = useState(false);
   const [packDetail, setPackDetail] = useState(null); // region string or null
   const [showCountryPool, setShowCountryPool] = useState(false);
@@ -24,7 +24,8 @@ export default function ShopView() {
   const handleOpenPack = (region) => {
     const result = openPack(region);
     if (result) {
-      setPackResult(result);
+      const name = region === 'general' ? 'General Pack' : `${region} Pack`;
+      setPackResult({ result, name });
       setPackDetail(null);
     }
   };
@@ -185,7 +186,7 @@ export default function ShopView() {
 
       {/* Pack Opening Result */}
       {packResult && (
-        <PackOpening result={packResult} onClose={() => setPackResult(null)} />
+        <PackOpening result={packResult.result} packName={packResult.name} onClose={() => setPackResult(null)} />
       )}
 
       {/* Token Redeem Modal */}

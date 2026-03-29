@@ -1,55 +1,52 @@
-export default function PackOpening({ result, onClose }) {
-  const WILDCARD_NAMES = {
-    fiftyFifty: '50/50',
-    regionReveal: 'Region Reveal',
-    timeFreeze: 'Time Freeze',
-    skip: 'Skip',
-  };
+import { useState } from 'react';
 
-  let icon = '';
-  let text = '';
-  let detail = '';
+const WILDCARD_NAMES = {
+  fiftyFifty: '50/50',
+  regionReveal: 'Region Reveal',
+  timeFreeze: 'Time Freeze',
+  skip: 'Skip',
+};
 
+function getResultDisplay(result) {
   switch (result.type) {
-    case 'coins':
-      icon = '\u{1FA99}';
-      text = `${result.amount} Coins`;
-      detail = 'Added to your balance';
-      break;
-    case 'exchangeTokens':
-      icon = '\u{1F504}';
-      text = `${result.amount} Exchange Tokens`;
-      detail = 'Use these in the Exchange shop';
-      break;
-    case 'geopassCredits':
-      icon = '\u{1F3AB}';
-      text = `${result.amount} GeoPass Credits`;
-      detail = 'Unlock more GeoPass tiers';
-      break;
-    case 'levelPoints':
-      icon = '\u2B50';
-      text = `${result.amount} Level Points`;
-      detail = 'Progress toward your next level';
-      break;
-    case 'wildcard':
-      icon = '\u{1F0CF}';
-      text = WILDCARD_NAMES[result.wildcard] || result.wildcard;
-      detail = 'Wildcard added to your inventory';
-      break;
-    case 'country':
-      icon = result.flag || '\u{1F30D}';
-      text = result.name || result.countryName || result.countryId;
-      detail = result.isDuplicate ? 'You already have this one' : 'A new addition to your collection!';
-      break;
-    default:
-      icon = '\u{1F381}';
-      text = 'Reward';
-      detail = '';
+    case 'coins': return { icon: '🪙', text: `${result.amount} Coins`, detail: 'Added to your balance' };
+    case 'exchangeTokens': return { icon: '🔄', text: `${result.amount} Exchange Tokens`, detail: 'Use these in the Exchange shop' };
+    case 'geopassCredits': return { icon: '🎫', text: `${result.amount} GeoPass Credits`, detail: 'Unlock more GeoPass tiers' };
+    case 'levelPoints': return { icon: '⭐', text: `${result.amount} Level Points`, detail: 'Progress toward your next level' };
+    case 'wildcard': return { icon: '🃏', text: WILDCARD_NAMES[result.wildcard] || 'Wildcard', detail: 'Wildcard added — use it in quizzes' };
+    case 'country': return {
+      icon: result.flag || '🌍',
+      text: result.name || result.countryId,
+      detail: result.isDuplicate ? 'You already have this one' : 'A new addition to your collection!',
+    };
+    default: return { icon: '🎁', text: 'Reward', detail: '' };
   }
+}
+
+export default function PackOpening({ result, onClose, packName }) {
+  const [opened, setOpened] = useState(false);
+
+  if (!opened) {
+    // Stage 1: Sealed pack — click to open
+    return (
+      <div className="pack-opening-overlay">
+        <div className="pack-sealed" onClick={() => setOpened(true)}>
+          <div className="pack-sealed-glow" />
+          <div className="pack-sealed-icon">📦</div>
+          <div className="pack-sealed-label">{packName || 'Pack'}</div>
+          <div className="pack-sealed-hint">Tap to open</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Stage 2: Revealed reward
+  const { icon, text, detail } = getResultDisplay(result);
 
   return (
     <div className="pack-opening-overlay" onClick={onClose}>
-      <div className="pack-opening-card" onClick={(e) => e.stopPropagation()}>
+      <div className="pack-reveal" onClick={e => e.stopPropagation()}>
+        <div className="pack-reveal-burst" />
         <div className="pack-result-icon">{icon}</div>
         <div className="pack-result-text">{text}</div>
         {result.type === 'country' && (
@@ -58,7 +55,7 @@ export default function PackOpening({ result, onClose }) {
           </span>
         )}
         <div className="pack-result-detail">{detail}</div>
-        <button className="pack-btn" onClick={onClose}>Close</button>
+        <button className="pack-btn" onClick={onClose}>Collect</button>
       </div>
     </div>
   );

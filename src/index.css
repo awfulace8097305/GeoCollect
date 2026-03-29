@@ -1454,39 +1454,177 @@ body {
 .pack-btn:hover:not(:disabled) { background: var(--accent-dark); }
 .pack-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Pack Opening Modal */
+/* Pack Opening — Two Stage */
 .pack-opening-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.7);
+  background: rgba(0,0,0,0.85);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 200;
-  animation: fadeIn 0.2s ease;
 }
-.pack-opening-card {
+
+/* Stage 1: Sealed pack */
+.pack-sealed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  position: relative;
+  padding: 60px;
+  animation: packBounce 1.5s ease infinite;
+}
+.pack-sealed-glow {
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(99,102,241,0.3), transparent 70%);
+  pointer-events: none;
+  animation: pulse 2s ease infinite;
+}
+.pack-sealed-icon {
+  font-size: 5rem;
+  position: relative;
+  filter: drop-shadow(0 0 20px rgba(99,102,241,0.4));
+}
+.pack-sealed-label {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  position: relative;
+}
+.pack-sealed-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  position: relative;
+  animation: pulse 1.5s ease infinite;
+}
+
+@keyframes packBounce {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+/* Stage 2: Revealed reward */
+.pack-reveal {
   background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 48px 40px;
+  text-align: center;
+  min-width: 320px;
+  position: relative;
+  overflow: hidden;
+  animation: packReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pack-reveal-burst {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 30%, rgba(99,102,241,0.2), transparent 70%);
+  pointer-events: none;
+}
+
+@keyframes packReveal {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.pack-result-icon { font-size: 4rem; margin-bottom: 16px; position: relative; }
+.pack-result-text { font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; position: relative; }
+.pack-result-detail { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 24px; position: relative; }
+.pack-result-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  position: relative;
+}
+.pack-result-badge.new { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
+.pack-result-badge.duplicate { background: rgba(251,191,36,0.15); color: var(--coin); border: 1px solid rgba(251,191,36,0.3); }
+
+/* Country Pick Modal */
+.country-pick-modal {
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   padding: 40px;
   text-align: center;
-  min-width: 300px;
-  animation: slideUp 0.4s ease;
+  min-width: 420px;
+  max-width: 560px;
+  animation: packReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.pack-result-icon { font-size: 3rem; margin-bottom: 16px; }
-.pack-result-text { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
-.pack-result-detail { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 24px; }
-.pack-result-badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: var(--radius-full);
-  font-size: 0.75rem;
+.pick-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin: 0 0 4px;
+}
+.pick-subtitle {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0 0 24px;
+}
+.pick-options {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+.pick-card {
+  width: 140px;
+  padding: 24px 16px;
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.pick-card:hover:not(.dimmed) {
+  border-color: var(--accent);
+  background: rgba(99,102,241,0.08);
+  transform: translateY(-4px);
+}
+.pick-card.selected {
+  border-color: #22c55e;
+  background: rgba(34,197,94,0.1);
+  box-shadow: 0 0 20px rgba(34,197,94,0.2);
+}
+.pick-card.dimmed {
+  opacity: 0.3;
+  cursor: default;
+}
+.pick-card-flag { font-size: 3rem; margin-bottom: 8px; }
+.pick-card-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+.pick-card-region { font-size: 0.7rem; color: var(--text-muted); }
+.pick-card-check {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #22c55e;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  border: 3px solid var(--bg-primary);
+}
+.pick-result {
+  margin-top: 24px;
+  animation: slideUp 0.3s ease;
+}
+.pick-result-text {
+  font-size: 1rem;
   font-weight: 700;
-  margin-bottom: 16px;
+  color: #22c55e;
 }
-.pack-result-badge.new { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
-.pack-result-badge.duplicate { background: rgba(251,191,36,0.15); color: var(--coin); border: 1px solid rgba(251,191,36,0.3); }
 
 /* Exchange Cards */
 .exchange-grid {
