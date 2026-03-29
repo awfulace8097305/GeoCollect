@@ -620,6 +620,7 @@ const useGameStore = create(
             wildcards: { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 },
             quizCategory: 'general',
             quizDifficulty: 'normal',
+            pendingLevelRewards: [],
             currentView: 'dashboard',
             selectedCountry: null,
             quizState: null,
@@ -702,9 +703,11 @@ const useGameStore = create(
                     }
                 }
 
-                set({ levelPoints: lp, level, coins });
+                set({ levelPoints: lp, level, coins, pendingLevelRewards: rewards.length > 0 ? rewards : state.pendingLevelRewards });
                 return rewards;
             },
+
+            clearLevelRewards: () => set({ pendingLevelRewards: [] }),
 
             gainLevels: (count) => set((state) => ({
                 level: state.level + count,
@@ -813,15 +816,21 @@ const useGameStore = create(
             },
 
             // GeoPass
-            unlockGeopassTier: () => {
+            // Auto-unlock as many tiers as credits allow
+            autoUnlockGeopassTiers: () => {
                 const state = get();
-                if (state.geopassCredits < 300) return false;
-                if (state.geopassTier >= 100) return false;
-                set({
-                    geopassCredits: state.geopassCredits - 300,
-                    geopassTier: state.geopassTier + 1,
-                });
-                return true;
+                let credits = state.geopassCredits;
+                let tier = state.geopassTier;
+                let unlocked = 0;
+                while (credits >= 300 && tier < 100) {
+                    credits -= 300;
+                    tier++;
+                    unlocked++;
+                }
+                if (unlocked > 0) {
+                    set({ geopassCredits: credits, geopassTier: tier });
+                }
+                return unlocked;
             },
 
             claimGeopassReward: (tier, track) => {
@@ -850,6 +859,7 @@ const useGameStore = create(
                         break;
                     case 'geopassCredits':
                         set({ geopassCredits: get().geopassCredits + reward.amount });
+                        get().autoUnlockGeopassTiers();
                         break;
                     case 'wildcard': {
                         const newWc = { ...get().wildcards };
@@ -990,6 +1000,8 @@ const useGameStore = create(
                     });
                     // Add LP (may trigger level-ups)
                     get().addLevelPoints(earnedLP);
+                    // Auto-unlock GeoPass tiers
+                    get().autoUnlockGeopassTiers();
                 }
             },
 

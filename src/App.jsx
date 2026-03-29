@@ -7,7 +7,7 @@ import QuizView from './components/QuizView';
 import InventoryView from './components/InventoryView';
 
 function App() {
-  const { coins, exchangeTokens, currentView, setView, clearData } = useGameStore();
+  const { coins, exchangeTokens, currentView, setView, clearData, pendingLevelRewards, clearLevelRewards } = useGameStore();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const handlePlayClick = () => {
@@ -18,6 +18,12 @@ function App() {
     clearData();
     setShowClearConfirm(false);
   };
+
+  // Level-up notification
+  const levelRewards = pendingLevelRewards || [];
+  const showLevelUp = levelRewards.length > 0;
+  const highestLevel = showLevelUp ? Math.max(...levelRewards.filter(r => r.type === 'levelUp').map(r => r.level)) : 0;
+  const bonusRewards = levelRewards.filter(r => r.type !== 'levelUp');
 
   return (
     <>
@@ -89,6 +95,32 @@ function App() {
         {currentView === 'quiz' && <QuizView />}
         {currentView === 'inventory' && <InventoryView />}
       </main>
+
+      {/* Level-up notification */}
+      {showLevelUp && (
+        <div className="modal-overlay" onClick={clearLevelRewards}>
+          <div className="levelup-modal" onClick={e => e.stopPropagation()}>
+            <div className="levelup-glow" />
+            <div className="levelup-icon">⭐</div>
+            <div className="levelup-title">Level Up!</div>
+            <div className="levelup-level">Level {highestLevel}</div>
+            <div className="levelup-coins">🪙 +{levelRewards.filter(r => r.type === 'levelUp').length * 50} coins</div>
+            {bonusRewards.length > 0 && (
+              <div className="levelup-bonuses">
+                {bonusRewards.map((r, i) => (
+                  <div key={i} className="levelup-bonus">
+                    {r.type === 'countryPack' && '📦 Country Pack Earned!'}
+                    {r.type === 'countryPick' && '🎁 Country Pick Earned!'}
+                  </div>
+                ))}
+              </div>
+            )}
+            <button className="btn-primary" onClick={clearLevelRewards} style={{ marginTop: '20px' }}>
+              Continue
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Clear data confirmation modal */}
       {showClearConfirm && (

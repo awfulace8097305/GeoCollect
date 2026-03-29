@@ -44,7 +44,7 @@ function isRareReward(reward) {
 export default function GeoPassView() {
   const {
     geopassCredits, geopassTier, geopassPlusActive, geopassClaimed,
-    unlockGeopassTier, claimGeopassReward, toggleGeopassPlus,
+    claimGeopassReward, toggleGeopassPlus,
   } = useGameStore();
 
   const roadRef = useRef(null);
@@ -113,13 +113,9 @@ export default function GeoPassView() {
         <div className="geopass-info">
           <div className="geopass-info-row">
             <div className="geopass-credits">🎫 {geopassCredits} Credits</div>
-            <button
-              className="geopass-unlock-btn"
-              disabled={geopassCredits < 300 || geopassTier >= 100}
-              onClick={unlockGeopassTier}
-            >
-              Unlock Next (300 🎫)
-            </button>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              Tiers unlock automatically every 300 credits
+            </div>
           </div>
           {/* Progress bar */}
           <div className="geopass-progress">
