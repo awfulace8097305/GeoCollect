@@ -1376,3 +1376,16 @@ body {
   flex-shrink: 0;
 }
 .sell-btn:hover { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; }
+
+.token-display {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: var(--radius-full);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--accent-light);
+}

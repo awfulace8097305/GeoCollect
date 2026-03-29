@@ -4,9 +4,10 @@ import useGameStore from './store/gameStore';
 import WorldMap from './components/WorldMap';
 import ShopView from './components/ShopView';
 import QuizView from './components/QuizView';
+import InventoryView from './components/InventoryView';
 
 function App() {
-  const { coins, currentView, setView, clearData } = useGameStore();
+  const { coins, exchangeTokens, currentView, setView, clearData } = useGameStore();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const handlePlayClick = () => {
@@ -55,9 +56,19 @@ function App() {
           >
             🛒 <span>Shop</span>
           </button>
+          <button
+            className={`nav-btn ${currentView === 'inventory' ? 'active' : ''}`}
+            onClick={() => setView('inventory')}
+          >
+            🎒 <span>Inventory</span>
+          </button>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="token-display">
+            <span>🔄</span>
+            {exchangeTokens}
+          </div>
           <div className="coin-display">
             <span className="coin-icon">🪙</span>
             {coins.toLocaleString()}
@@ -84,6 +95,12 @@ function App() {
         {currentView === 'quiz' && (
           <div className="overlay-wrapper" onClick={() => setView('dashboard')}>
             <QuizView />
+          </div>
+        )}
+
+        {currentView === 'inventory' && (
+          <div className="overlay-wrapper" onClick={() => setView('dashboard')}>
+            <InventoryView />
           </div>
         )}
       </main>
