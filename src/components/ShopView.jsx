@@ -1,84 +1,128 @@
-import useGameStore, { countriesData } from '../store/gameStore';
+import { useState } from 'react';
+import useGameStore, { countriesData, EXCHANGE_EXCLUSIVE_IDS } from '../store/gameStore';
+import PackOpening from './PackOpening';
+import ExchangeView from './ExchangeView';
+import GeoPassView from './GeoPassView';
 
 export default function ShopView() {
-    const { coins, collectedCountries, currentRegionIndex, buyCountry, earnCoins } = useGameStore();
-    const collectedSet = new Set(collectedCountries);
+  const { coins, exchangeTokens, inventory, openPack, redeemTokens } = useGameStore();
+  const [activeTab, setActiveTab] = useState('packs');
+  const [packResult, setPackResult] = useState(null);
+  const [tokenRedeemOpen, setTokenRedeemOpen] = useState(false);
 
-    // Check if all regions complete
-    if (currentRegionIndex >= countriesData.regions.length) {
-        return (
-            <div className="shop-complete">
-                <div className="shop-complete-icon">🏆</div>
-                <h2>All Countries Collected!</h2>
-                <p>You've completed your world collection. Amazing work!</p>
+  const handleOpenPack = (region) => {
+    const result = openPack(region);
+    if (result) setPackResult(result);
+  };
+
+  const handleRedeem = (countryId) => {
+    redeemTokens(countryId);
+    setTokenRedeemOpen(false);
+  };
+
+  const ownedSet = new Set(
+    Object.keys(inventory).filter((id) => inventory[id] > 0)
+  );
+
+  const unownedNonExclusive = countriesData.countries.filter(
+    (c) => !ownedSet.has(c.id) && !EXCHANGE_EXCLUSIVE_IDS.includes(c.id)
+  );
+
+  return (
+    <div className="shop-view" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      <div className="shop-tabs">
+        {['packs', 'exchanges', 'geopass'].map((tab) => (
+          <button
+            key={tab}
+            className={`shop-tab ${activeTab === tab ? 'active' : ''}`}
+            onClick={() => setActiveTab(tab)}
+          >
+            {tab === 'packs' ? 'Packs' : tab === 'exchanges' ? 'Exchanges' : 'GeoPass'}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'packs' && (
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+          <div style={{ padding: '16px 32px 0', fontWeight: 600, fontSize: '0.85rem' }}>
+            {'\u{1FA99}'} {coins.toLocaleString()} coins
+          </div>
+          <div className="pack-grid">
+            <div className="pack-card">
+              <div style={{ fontSize: '1.5rem' }}>{'\u{1F30D}'}</div>
+              <div className="pack-card-name">General Pack</div>
+              <div className="pack-card-cost">{'\u{1FA99}'} 1,000</div>
+              <button
+                className="pack-btn"
+                disabled={coins < 1000}
+                onClick={() => handleOpenPack('general')}
+              >
+                Open
+              </button>
             </div>
-        );
-    }
-
-    const regionName = countriesData.regions[currentRegionIndex];
-    const regionCountries = countriesData.countries.filter(c => c.region === regionName);
-    const purchasedCount = regionCountries.filter(c => collectedSet.has(c.id)).length;
-    const progress = (purchasedCount / regionCountries.length) * 100;
-
-    const handleBuy = (countryId) => {
-        buyCountry(countryId);
-    };
-
-    return (
-        <div className="shop-view" onClick={(e) => e.stopPropagation()}>
-            <div className="shop-header">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div>
-                        <div className="shop-region-label">Region {currentRegionIndex + 1} of {countriesData.regions.length}</div>
-                        <div className="shop-region-name">{regionName}</div>
-                    </div>
-                    <button
-                        className="btn-small"
-                        style={{ background: 'rgba(251, 191, 36, 0.1)', color: 'var(--coin)', border: '1px solid rgba(251, 191, 36, 0.3)', borderRadius: 'var(--radius-full)' }}
-                        onClick={() => earnCoins(100)}
-                    >
-                        +100 Coins (Dev)
-                    </button>
-                </div>
-                <div className="shop-progress">
-                    <div className="progress-bar">
-                        <div className="progress-fill" style={{ width: `${progress}%` }} />
-                    </div>
-                    <div className="progress-text">
-                        {purchasedCount} / {regionCountries.length} countries collected
-                    </div>
-                </div>
+            {countriesData.regions.map((region) => (
+              <div key={region} className="pack-card">
+                <div style={{ fontSize: '1.5rem' }}>{'\u{1F4E6}'}</div>
+                <div className="pack-card-name">{region}</div>
+                <div className="pack-card-cost">{'\u{1FA99}'} 1,000</div>
+                <button
+                  className="pack-btn"
+                  disabled={coins < 1000}
+                  onClick={() => handleOpenPack(region)}
+                >
+                  Open
+                </button>
+              </div>
+            ))}
+          </div>
+          {exchangeTokens >= 100 && (
+            <div className="token-redeem-bar">
+              <button className="token-redeem-btn" onClick={() => setTokenRedeemOpen(true)}>
+                Redeem 100 {'\u{1F504}'} {'\u2192'} Pick a Country
+              </button>
             </div>
-
-            <div className="shop-grid">
-                {regionCountries.map(country => {
-                    const owned = collectedSet.has(country.id);
-                    const canAfford = coins >= country.price;
-
-                    return (
-                        <div key={country.id} className={`shop-card ${owned ? 'purchased' : ''}`}>
-                            <span className="shop-card-flag">{country.flag}</span>
-                            <div className="shop-card-info">
-                                <div className="shop-card-name">{country.name}</div>
-                                <div className="shop-card-price">🪙 {country.price}</div>
-                            </div>
-                            {owned ? (
-                                <button className="buy-btn owned" disabled>
-                                    ✓ Owned
-                                </button>
-                            ) : (
-                                <button
-                                    className="buy-btn"
-                                    disabled={!canAfford}
-                                    onClick={() => handleBuy(country.id)}
-                                >
-                                    {canAfford ? 'Buy' : 'Need coins'}
-                                </button>
-                            )}
-                        </div>
-                    );
-                })}
-            </div>
+          )}
         </div>
-    );
+      )}
+
+      {activeTab === 'exchanges' && <ExchangeView />}
+      {activeTab === 'geopass' && <GeoPassView />}
+
+      {packResult && (
+        <PackOpening result={packResult} onClose={() => setPackResult(null)} />
+      )}
+
+      {tokenRedeemOpen && (
+        <div className="country-picker-overlay" onClick={() => setTokenRedeemOpen(false)}>
+          <div className="country-picker" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: 0 }}>Pick a Country</h3>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '8px 0 0' }}>
+              Costs 100 {'\u{1F504}'} tokens &mdash; {exchangeTokens} available
+            </p>
+            <div className="country-picker-grid">
+              {unownedNonExclusive.map((country) => (
+                <div
+                  key={country.id}
+                  className="country-picker-item"
+                  onClick={() => handleRedeem(country.id)}
+                >
+                  <div className="country-picker-item-flag">{country.flag}</div>
+                  <div className="country-picker-item-name">{country.name}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 16, textAlign: 'right' }}>
+              <button
+                className="pack-btn"
+                style={{ background: 'var(--bg-card)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+                onClick={() => setTokenRedeemOpen(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
