@@ -5,21 +5,38 @@ import ExchangeView from './ExchangeView';
 import GeoPassView from './GeoPassView';
 
 const DROP_TABLE = [
-  { type: 'coins', chance: '35%', desc: '20–50 Coins', icon: '🪙' },
-  { type: 'tokens', chance: '25%', desc: '3–8 Exchange Tokens', icon: '🔄' },
-  { type: 'credits', chance: '20%', desc: '50–100 GeoPass Credits', icon: '🎫' },
-  { type: 'lp', chance: '10%', desc: '100–200 Level Points', icon: '⭐' },
-  { type: 'wildcard', chance: '7%', desc: '1 Random Wildcard', icon: '🃏' },
-  { type: 'country', chance: '3%', desc: '1 Random Country', icon: '🏳️' },
+  { type: 'coins', chance: '45%', desc: '10–30 Coins', icon: '🪙' },
+  { type: 'tokens', chance: '25%', desc: '2–5 Exchange Tokens', icon: '🔄' },
+  { type: 'credits', chance: '18%', desc: '30–60 GeoPass Credits', icon: '🎫' },
+  { type: 'lp', chance: '12%', desc: '50–110 Level Points', icon: '⭐' },
+  { type: 'country', chance: '~rare', desc: 'Country (pity system)', icon: '🏳️' },
+];
+
+const FREE_DROP_TABLE = [
+  { type: 'coins', chance: '50%', desc: '5–15 Coins', icon: '🪙' },
+  { type: 'tokens', chance: '25%', desc: '1–3 Exchange Tokens', icon: '🔄' },
+  { type: 'credits', chance: '15%', desc: '10–30 GeoPass Credits', icon: '🎫' },
+  { type: 'lp', chance: '10%', desc: '20–70 Level Points', icon: '⭐' },
+  { type: 'country', chance: '<1%', desc: '1 Random Country', icon: '🏳️' },
 ];
 
 export default function ShopView() {
-  const { coins, exchangeTokens, inventory, openPack, redeemTokens, geopassPlusActive, toggleGeopassPlus } = useGameStore();
+  const { coins, exchangeTokens, inventory, openPack, openFreePack, canClaimFreePack, redeemTokens, geopassPlusActive, toggleGeopassPlus } = useGameStore();
   const [activeTab, setActiveTab] = useState('packs');
   const [packResult, setPackResult] = useState(null); // { result, name }
   const [tokenRedeemOpen, setTokenRedeemOpen] = useState(false);
   const [packDetail, setPackDetail] = useState(null); // region string or null
   const [showCountryPool, setShowCountryPool] = useState(false);
+
+  const freePackAvailable = canClaimFreePack();
+
+  const handleOpenFreePack = () => {
+    const result = openFreePack();
+    if (result) {
+      setPackResult({ result, name: 'Daily Free Pack' });
+      setPackDetail(null);
+    }
+  };
 
   const handleOpenPack = (region) => {
     const result = openPack(region);
@@ -30,8 +47,12 @@ export default function ShopView() {
     }
   };
 
-  const handleRedeem = (countryId) => {
-    redeemTokens(countryId);
+  const [selectedRedeem, setSelectedRedeem] = useState(null);
+
+  const handleRedeem = () => {
+    if (!selectedRedeem || exchangeTokens < 100) return;
+    redeemTokens(selectedRedeem);
+    setSelectedRedeem(null);
     setTokenRedeemOpen(false);
   };
 
@@ -93,6 +114,15 @@ export default function ShopView() {
           </div>
 
           <div className="pack-grid">
+            {/* Daily free pack */}
+            <div
+              className={`pack-card ${freePackAvailable ? 'free-pack-available' : 'free-pack-claimed'}`}
+              onClick={() => setPackDetail('free')}
+            >
+              <div style={{ fontSize: '2rem' }}>🎁</div>
+              <div className="pack-card-name">Daily Free</div>
+              <div className="pack-card-cost">{freePackAvailable ? 'FREE' : 'Claimed'}</div>
+            </div>
             {/* General pack */}
             <div className="pack-card" onClick={() => setPackDetail('general')}>
               <div style={{ fontSize: '2rem' }}>🌍</div>
@@ -108,13 +138,11 @@ export default function ShopView() {
             ))}
           </div>
 
-          {exchangeTokens >= 100 && (
-            <div className="token-redeem-bar">
-              <button className="token-redeem-btn" onClick={() => setTokenRedeemOpen(true)}>
-                Redeem 100 🔄 → Pick a Country
-              </button>
-            </div>
-          )}
+          <div className="token-redeem-bar">
+            <button className="token-redeem-btn" onClick={() => setTokenRedeemOpen(true)}>
+              🔄 {exchangeTokens} / 100 — Pick a Country
+            </button>
+          </div>
         </div>
       )}
 
@@ -129,7 +157,7 @@ export default function ShopView() {
               <>
                 <div className="pack-detail-header">
                   <h3 style={{ margin: 0 }}>
-                    {packDetail === 'general' ? '🌍 General Pack' : `📦 ${packDetail}`}
+                    {packDetail === 'free' ? '🎁 Daily Free Pack' : packDetail === 'general' ? '🌍 General Pack' : `📦 ${packDetail}`}
                   </h3>
                   <button className="pack-detail-close" onClick={() => setPackDetail(null)}>✕</button>
                 </div>
@@ -137,29 +165,41 @@ export default function ShopView() {
                 <div className="pack-detail-subtitle">Possible Rewards</div>
 
                 <div className="pack-detail-drops">
-                  {DROP_TABLE.map((drop) => (
+                  {(packDetail === 'free' ? FREE_DROP_TABLE : DROP_TABLE).map((drop) => (
                     <div
                       key={drop.type}
                       className={`pack-drop-row ${drop.type === 'country' ? 'clickable' : ''}`}
-                      onClick={() => drop.type === 'country' && setShowCountryPool(true)}
+                      onClick={() => drop.type === 'country' && packDetail !== 'free' && setShowCountryPool(true)}
                     >
                       <span className="pack-drop-icon">{drop.icon}</span>
                       <span className="pack-drop-desc">{drop.desc}</span>
                       <span className="pack-drop-chance">{drop.chance}</span>
-                      {drop.type === 'country' && <span className="pack-drop-arrow">→</span>}
+                      {drop.type === 'country' && packDetail !== 'free' && <span className="pack-drop-arrow">→</span>}
                     </div>
                   ))}
                 </div>
 
                 <div className="pack-detail-footer">
-                  <div className="pack-detail-cost">🪙 1,000</div>
-                  <button
-                    className="pack-detail-open-btn"
-                    disabled={coins < 1000}
-                    onClick={() => handleOpenPack(packDetail)}
-                  >
-                    Open Pack
-                  </button>
+                  {packDetail === 'free' ? (
+                    <button
+                      className="pack-detail-open-btn"
+                      disabled={!freePackAvailable}
+                      onClick={handleOpenFreePack}
+                    >
+                      {freePackAvailable ? 'Open Free Pack' : 'Already Claimed Today'}
+                    </button>
+                  ) : (
+                    <>
+                      <div className="pack-detail-cost">🪙 1,000</div>
+                      <button
+                        className="pack-detail-open-btn"
+                        disabled={coins < 1000}
+                        onClick={() => handleOpenPack(packDetail)}
+                      >
+                        Open Pack
+                      </button>
+                    </>
+                  )}
                 </div>
               </>
             ) : (
@@ -191,7 +231,7 @@ export default function ShopView() {
 
       {/* Token Redeem Modal */}
       {tokenRedeemOpen && (
-        <div className="country-picker-overlay" onClick={() => setTokenRedeemOpen(false)}>
+        <div className="country-picker-overlay" onClick={() => { setTokenRedeemOpen(false); setSelectedRedeem(null); }}>
           <div className="country-picker" onClick={e => e.stopPropagation()}>
             <h3 style={{ margin: 0 }}>Pick a Country</h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '8px 0 0' }}>
@@ -199,11 +239,24 @@ export default function ShopView() {
             </p>
             <div className="country-picker-grid">
               {unownedNonExclusive.map((country) => (
-                <div key={country.id} className="country-picker-item" onClick={() => handleRedeem(country.id)}>
+                <div
+                  key={country.id}
+                  className={`country-picker-item ${selectedRedeem === country.id ? 'selected' : ''}`}
+                  onClick={() => setSelectedRedeem(country.id)}
+                >
                   <div className="country-picker-item-flag">{country.flag}</div>
                   <div className="country-picker-item-name">{country.name}</div>
                 </div>
               ))}
+            </div>
+            <div className="country-picker-footer">
+              <button
+                className="pack-detail-open-btn"
+                disabled={!selectedRedeem || exchangeTokens < 100}
+                onClick={handleRedeem}
+              >
+                Redeem for 100 🔄
+              </button>
             </div>
           </div>
         </div>

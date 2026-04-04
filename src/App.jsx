@@ -1,23 +1,75 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import useGameStore from './store/gameStore';
+import { useAuth } from './AuthContext';
+import { loadUserData, saveUserDataNow } from './store/firestoreSync';
 import WorldMap from './components/WorldMap';
 import ShopView from './components/ShopView';
 import QuizView from './components/QuizView';
 import InventoryView from './components/InventoryView';
+import AuthView from './components/AuthView';
 
 function App() {
-  const { coins, exchangeTokens, currentView, setView, clearData, pendingLevelRewards, clearLevelRewards } = useGameStore();
+  const { user, logout } = useAuth();
+  const { coins, exchangeTokens, currentView, setView, clearData, pendingLevelRewards, clearLevelRewards, setUid, loadFromFirestore } = useGameStore();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  // Load user data from Firestore when auth state resolves
+  useEffect(() => {
+    if (user === undefined) return; // still loading auth
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    setUid(user.uid);
+    loadUserData(user.uid).then((data) => {
+      if (data) {
+        loadFromFirestore(data);
+      }
+      setLoading(false);
+    });
+  }, [user]);
 
   const handlePlayClick = () => {
     setView('quiz');
   };
 
-  const handleClearData = () => {
+  const handleClearData = async () => {
     clearData();
+    if (user) {
+      await saveUserDataNow(user.uid, useGameStore.getState());
+    }
     setShowClearConfirm(false);
   };
+
+  const handleLogout = async () => {
+    // Save before logout
+    if (user) {
+      await saveUserDataNow(user.uid, useGameStore.getState());
+    }
+    clearData();
+    setUid(null);
+    await logout();
+  };
+
+  // Auth loading
+  if (user === undefined || loading) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-card" style={{ textAlign: 'center' }}>
+          <div className="auth-logo">🌍</div>
+          <p style={{ color: 'var(--text-muted)' }}>Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Not logged in
+  if (!user) {
+    return <AuthView />;
+  }
 
   // Level-up notification
   const levelRewards = pendingLevelRewards || [];
@@ -79,6 +131,13 @@ function App() {
             <span className="coin-icon">🪙</span>
             {coins.toLocaleString()}
           </div>
+          <button
+            className="clear-data-btn"
+            onClick={handleLogout}
+            title="Log out"
+          >
+            🚪
+          </button>
           <button
             className="clear-data-btn"
             onClick={() => setShowClearConfirm(true)}

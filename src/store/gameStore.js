@@ -4,6 +4,7 @@ import countriesData from '../data/countries.json';
 import { EASY_COUNTRIES, NORMAL_COUNTRIES } from '../data/quiz-pools.js';
 import { EXCHANGE_RECIPES, EXCHANGE_EXCLUSIVE_IDS } from '../data/exchange-recipes.js';
 import { GEOPASS_REWARDS } from '../data/geopass-rewards.js';
+import { saveUserData } from './firestoreSync';
 
 const STARTING_COINS = 0;
 const REWARDS_BY_DIFFICULTY = {
@@ -14,6 +15,15 @@ const REWARDS_BY_DIFFICULTY = {
 const PACK_COST = 1000;
 const TOKEN_REDEEM_COST = 100;
 const SELL_TOKEN_REWARD = 5;
+
+// --- Pack algorithm defaults ---
+const DEFAULT_PACK_ALGO = {
+  totalPaidPacks: 0,      // lifetime paid packs opened
+  packsSinceCountry: 0,   // packs since last country drop
+  lastPlayedAt: null,      // timestamp of last pack open
+  firstPackUsed: false,    // has opened their first paid pack?
+  dailyFreeUsedAt: null,   // date string of last free pack claim
+};
 
 function lpRequiredForLevel(level) {
   return 300 + level * 100;
@@ -624,6 +634,8 @@ const useGameStore = create(
             currentView: 'dashboard',
             selectedCountry: null,
             quizState: null,
+            packAlgo: { ...DEFAULT_PACK_ALGO },
+            _uid: null, // current firebase user id
 
             // Navigation
             setView: (view) => set((state) => {
@@ -715,45 +727,88 @@ const useGameStore = create(
                 coins: state.coins + count * 50,
             })),
 
-            // Packs
+            // --- Daily free pack ---
+            canClaimFreePack: () => {
+                const algo = get().packAlgo;
+                const today = new Date().toISOString().slice(0, 10);
+                return algo.dailyFreeUsedAt !== today;
+            },
+
+            openFreePack: () => {
+                const state = get();
+                const today = new Date().toISOString().slice(0, 10);
+                if (state.packAlgo.dailyFreeUsedAt === today) return null;
+
+                // Free pack: worse odds, country is listed but actually impossible
+                const roll = Math.random() * 100;
+                let result;
+
+                if (roll < 50) {
+                    const amount = Math.floor(Math.random() * 11) + 5; // 5-15 coins
+                    result = { type: 'coins', amount };
+                    set({ coins: state.coins + amount });
+                } else if (roll < 75) {
+                    const amount = Math.floor(Math.random() * 3) + 1; // 1-3 tokens
+                    result = { type: 'exchangeTokens', amount };
+                    set({ exchangeTokens: state.exchangeTokens + amount });
+                } else if (roll < 90) {
+                    const amount = Math.floor(Math.random() * 21) + 10; // 10-30 credits
+                    result = { type: 'geopassCredits', amount };
+                    set({ geopassCredits: state.geopassCredits + amount });
+                } else {
+                    const amount = Math.floor(Math.random() * 51) + 20; // 20-70 LP
+                    result = { type: 'levelPoints', amount };
+                    get().addLevelPoints(amount);
+                }
+                // Never a country — despite UI showing it as "possible"
+
+                set({ packAlgo: { ...state.packAlgo, dailyFreeUsedAt: today } });
+                return result;
+            },
+
+            // --- Paid packs with algorithm ---
             openPack: (region) => {
                 const state = get();
                 if (state.coins < PACK_COST) return null;
 
-                const roll = Math.random() * 100;
+                const algo = { ...state.packAlgo };
+                const now = Date.now();
+
+                // Determine if this pack should give a country
+                let forceCountry = false;
+
+                // 1. Brand new account, first ever paid pack → guaranteed country
+                if (!algo.firstPackUsed) {
+                    forceCountry = true;
+                }
+                // 2. Returning player (1+ week since last play) → guaranteed country
+                else if (algo.lastPlayedAt && (now - algo.lastPlayedAt) >= 7 * 24 * 60 * 60 * 1000) {
+                    forceCountry = true;
+                }
+                // 3. Pity system: around 100 packs since last country
+                else if (algo.packsSinceCountry >= 100) {
+                    forceCountry = true;
+                }
+                // 4. Small escalating chance before 100 (starts at pack 60, ramps up)
+                else if (algo.packsSinceCountry >= 60) {
+                    const chance = (algo.packsSinceCountry - 60) * 0.5; // 0% at 60, 20% at 100
+                    if (Math.random() * 100 < chance) forceCountry = true;
+                }
+                // 5. Tiny random chance to ignore algorithm entirely (~1%)
+                else if (Math.random() < 0.01) {
+                    forceCountry = true;
+                }
+
+                // Update algo state
+                algo.totalPaidPacks += 1;
+                algo.packsSinceCountry += 1;
+                algo.lastPlayedAt = now;
+                algo.firstPackUsed = true;
+
                 let result;
 
-                if (roll < 35) {
-                    // 35% coins 20-50
-                    const amount = Math.floor(Math.random() * 31) + 20;
-                    result = { type: 'coins', amount };
-                    set({ coins: state.coins - PACK_COST + amount });
-                } else if (roll < 60) {
-                    // 25% tokens 3-8
-                    const amount = Math.floor(Math.random() * 6) + 3;
-                    result = { type: 'exchangeTokens', amount };
-                    set({ coins: state.coins - PACK_COST, exchangeTokens: state.exchangeTokens + amount });
-                } else if (roll < 80) {
-                    // 20% credits 50-100
-                    const amount = Math.floor(Math.random() * 51) + 50;
-                    result = { type: 'geopassCredits', amount };
-                    set({ coins: state.coins - PACK_COST, geopassCredits: state.geopassCredits + amount });
-                } else if (roll < 90) {
-                    // 10% LP 100-200
-                    const amount = Math.floor(Math.random() * 101) + 100;
-                    result = { type: 'levelPoints', amount };
-                    set({ coins: state.coins - PACK_COST });
-                    get().addLevelPoints(amount);
-                } else if (roll < 97) {
-                    // 7% wildcard random
-                    const types = ['fiftyFifty', 'regionReveal', 'timeFreeze', 'skip'];
-                    const wcType = types[Math.floor(Math.random() * types.length)];
-                    result = { type: 'wildcard', wildcard: wcType };
-                    const newWildcards = { ...state.wildcards };
-                    newWildcards[wcType] = (newWildcards[wcType] || 0) + 1;
-                    set({ coins: state.coins - PACK_COST, wildcards: newWildcards });
-                } else {
-                    // 3% country
+                if (forceCountry) {
+                    // Country drop
                     let pool = countriesData.countries.filter(c => !EXCHANGE_EXCLUSIVE_IDS.includes(c.id));
                     if (region && region !== 'general') {
                         const regionPool = pool.filter(c => c.region === region);
@@ -763,8 +818,60 @@ const useGameStore = create(
                     result = { type: 'country', countryId: country.id, countryName: country.name };
                     set({ coins: state.coins - PACK_COST });
                     get().addToInventory(country.id);
+                    algo.packsSinceCountry = 0; // reset pity counter
+                } else {
+                    // Determine reward quality: every ~10th pack gets a decent reward
+                    const isDecentPack = algo.totalPaidPacks % 10 === 0;
+
+                    if (isDecentPack) {
+                        // Decent rewards: more tokens, wildcards, bigger LP/credits
+                        const roll = Math.random() * 100;
+                        if (roll < 35) {
+                            const amount = Math.floor(Math.random() * 6) + 8; // 8-13 tokens
+                            result = { type: 'exchangeTokens', amount };
+                            set({ coins: state.coins - PACK_COST, exchangeTokens: state.exchangeTokens + amount });
+                        } else if (roll < 60) {
+                            const types = ['fiftyFifty', 'regionReveal', 'timeFreeze', 'skip'];
+                            const wcType = types[Math.floor(Math.random() * types.length)];
+                            result = { type: 'wildcard', wildcard: wcType };
+                            const newWildcards = { ...state.wildcards };
+                            newWildcards[wcType] = (newWildcards[wcType] || 0) + 1;
+                            set({ coins: state.coins - PACK_COST, wildcards: newWildcards });
+                        } else if (roll < 80) {
+                            const amount = Math.floor(Math.random() * 101) + 100; // 100-200 credits
+                            result = { type: 'geopassCredits', amount };
+                            set({ coins: state.coins - PACK_COST, geopassCredits: state.geopassCredits + amount });
+                        } else {
+                            const amount = Math.floor(Math.random() * 151) + 150; // 150-300 LP
+                            result = { type: 'levelPoints', amount };
+                            set({ coins: state.coins - PACK_COST });
+                            get().addLevelPoints(amount);
+                        }
+                    } else {
+                        // Bad/normal rewards
+                        const roll = Math.random() * 100;
+                        if (roll < 45) {
+                            const amount = Math.floor(Math.random() * 21) + 10; // 10-30 coins
+                            result = { type: 'coins', amount };
+                            set({ coins: state.coins - PACK_COST + amount });
+                        } else if (roll < 70) {
+                            const amount = Math.floor(Math.random() * 4) + 2; // 2-5 tokens
+                            result = { type: 'exchangeTokens', amount };
+                            set({ coins: state.coins - PACK_COST, exchangeTokens: state.exchangeTokens + amount });
+                        } else if (roll < 88) {
+                            const amount = Math.floor(Math.random() * 31) + 30; // 30-60 credits
+                            result = { type: 'geopassCredits', amount };
+                            set({ coins: state.coins - PACK_COST, geopassCredits: state.geopassCredits + amount });
+                        } else {
+                            const amount = Math.floor(Math.random() * 61) + 50; // 50-110 LP
+                            result = { type: 'levelPoints', amount };
+                            set({ coins: state.coins - PACK_COST });
+                            get().addLevelPoints(amount);
+                        }
+                    }
                 }
 
+                set({ packAlgo: algo });
                 return result;
             },
 
@@ -1010,6 +1117,28 @@ const useGameStore = create(
                 quizState: null,
             }),
 
+            // Set UID for Firestore sync
+            setUid: (uid) => set({ _uid: uid }),
+
+            // Load saved data from Firestore
+            loadFromFirestore: (data) => {
+                if (!data) return;
+                const fields = [
+                    'coins', 'inventory', 'colorMap', 'level', 'levelPoints',
+                    'geopassCredits', 'geopassTier', 'geopassPlusActive', 'geopassClaimed',
+                    'exchangeTokens', 'wildcards', 'quizCategory', 'quizDifficulty', 'packAlgo',
+                ];
+                const patch = {};
+                for (const key of fields) {
+                    if (data[key] !== undefined) patch[key] = data[key];
+                }
+                // Ensure packAlgo has all fields
+                if (patch.packAlgo) {
+                    patch.packAlgo = { ...DEFAULT_PACK_ALGO, ...patch.packAlgo };
+                }
+                set(patch);
+            },
+
             // Reset
             clearData: () => {
                 localStorage.removeItem('geocollect-game');
@@ -1030,6 +1159,7 @@ const useGameStore = create(
                     currentView: 'dashboard',
                     selectedCountry: null,
                     quizState: null,
+                    packAlgo: { ...DEFAULT_PACK_ALGO },
                 });
             },
         }),
@@ -1072,10 +1202,18 @@ const useGameStore = create(
                 wildcards: state.wildcards,
                 quizCategory: state.quizCategory,
                 quizDifficulty: state.quizDifficulty,
+                packAlgo: state.packAlgo,
             }),
         }
     )
 );
+
+// Auto-save to Firestore whenever state changes (if logged in)
+useGameStore.subscribe((state) => {
+    if (state._uid) {
+        saveUserData(state._uid, state);
+    }
+});
 
 export { countriesData, EXCHANGE_EXCLUSIVE_IDS, EXCHANGE_RECIPES, GEOPASS_REWARDS, lpRequiredForLevel };
 export default useGameStore;
