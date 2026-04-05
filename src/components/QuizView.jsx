@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import useGameStore, { countriesData } from '../store/gameStore';
+import MapQuizView from './MapQuizView';
 
 const CATEGORIES = [
   { id: 'general', label: 'General', icon: '🎲' },
@@ -22,6 +23,11 @@ const WILDCARD_TYPES = [
   { id: 'skip', label: 'Skip', icon: '⏭️' },
 ];
 
+const GAMEMODES = [
+  { id: 'trivia', label: 'Trivia Quiz', icon: '🧠', desc: 'Answer geography questions' },
+  { id: 'mapquiz', label: 'Map Challenge', icon: '🗺️', desc: 'Place countries on a blank map' },
+];
+
 export default function QuizView() {
   const {
     quizState, quizCategory, quizDifficulty,
@@ -30,6 +36,7 @@ export default function QuizView() {
     useWildcard, wildcards,
   } = useGameStore();
 
+  const [gamemode, setGamemode] = useState(null); // null = mode select
   const [selectedIdx, setSelectedIdx] = useState(null);
   const [showResult, setShowResult] = useState(false);
   const [timeLeft, setTimeLeft] = useState(10);
@@ -38,6 +45,7 @@ export default function QuizView() {
 
   // Timer logic
   useEffect(() => {
+    if (gamemode === 'mapquiz') return;
     if (!quizState || quizState.isGameOver || !quizState.currentQuestion) return;
 
     // Reset timer on new question
@@ -62,7 +70,7 @@ export default function QuizView() {
     }, 100);
 
     return () => clearInterval(timerRef.current);
-  }, [quizState?.questionIndex, quizState?.isGameOver, quizState?.timerFrozen, showResult, answerQuestion]);
+  }, [gamemode, quizState?.questionIndex, quizState?.isGameOver, quizState?.timerFrozen, showResult, answerQuestion]);
 
   const handleAnswer = useCallback((index) => {
     if (showResult) return;
@@ -82,7 +90,39 @@ export default function QuizView() {
     useWildcard(type);
   }, [useWildcard]);
 
-  // --- SELECTION SCREEN ---
+  // If map quiz mode, render that component
+  if (gamemode === 'mapquiz') {
+    return <MapQuizView onBack={() => setGamemode(null)} />;
+  }
+
+  // --- GAMEMODE SELECTION ---
+  if (gamemode === null) {
+    return (
+      <div className="quiz-view">
+        <div className="quiz-card quiz-select-screen">
+          <div className="quiz-country-flag">🎮</div>
+          <div className="quiz-question">Choose Your Gamemode</div>
+          <div className="quiz-select-group">
+            <div className="quiz-select-options">
+              {GAMEMODES.map(m => (
+                <button
+                  key={m.id}
+                  className="quiz-select-btn gamemode-btn"
+                  onClick={() => setGamemode(m.id)}
+                >
+                  <span style={{ fontSize: '1.5rem' }}>{m.icon}</span>
+                  <span style={{ fontWeight: 600 }}>{m.label}</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{m.desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- TRIVIA SELECTION SCREEN ---
   if (!quizState) {
     return (
       <div className="quiz-view" >
@@ -127,9 +167,14 @@ export default function QuizView() {
             {' '}10 seconds per question!
           </p>
 
-          <button className="btn-primary" onClick={() => startQuiz()} style={{ marginTop: '16px' }}>
-            Start Quiz
-          </button>
+          <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
+            <button className="btn-secondary" onClick={() => setGamemode(null)}>
+              ← Back
+            </button>
+            <button className="btn-primary" onClick={() => startQuiz()} style={{ flex: 1 }}>
+              Start Quiz
+            </button>
+          </div>
         </div>
       </div>
     );

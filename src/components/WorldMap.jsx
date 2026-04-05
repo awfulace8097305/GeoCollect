@@ -209,11 +209,20 @@ export default function WorldMap() {
             if (lcCoords) {
                 const [lx, ly] = projection(lcCoords);
                 if (lx != null) {
+                    // If capital and largest city are very close, offset the label below
+                    let labelDy = smallFont * 0.35;
+                    if (capCoords) {
+                        const [capX, capY] = projection(capCoords);
+                        const dist = Math.sqrt((lx - capX) ** 2 + (ly - capY) ** 2);
+                        if (dist < bigFont * 2) {
+                            labelDy = smallFont * 0.35 + bigFont * 1.8;
+                        }
+                    }
                     infoG.append('circle')
                         .attr('cx', lx).attr('cy', ly).attr('r', smallDotR)
                         .attr('fill', '#3b82f6').attr('stroke', 'white').attr('stroke-width', strokeW * 0.8);
                     infoG.append('text')
-                        .attr('x', lx + smallDotR * 1.5).attr('y', ly + smallFont * 0.35)
+                        .attr('x', lx + smallDotR * 1.5).attr('y', ly + labelDy)
                         .attr('fill', 'white').attr('font-size', `${smallFont}px`)
                         .attr('font-family', 'Inter, sans-serif').attr('font-weight', '600')
                         .attr('paint-order', 'stroke')
@@ -238,7 +247,24 @@ export default function WorldMap() {
 
             const width = svgRef.current.clientWidth;
             const height = svgRef.current.clientHeight;
-            const bounds = pathRef.current.bounds(feature);
+
+            // For MultiPolygon countries, zoom to the largest polygon (mainland)
+            let bounds;
+            if (feature.geometry.type === 'MultiPolygon' && feature.geometry.coordinates.length > 1) {
+                let largestArea = -1;
+                let mainlandPoly = null;
+                feature.geometry.coordinates.forEach(poly => {
+                    const subFeature = { type: 'Feature', geometry: { type: 'Polygon', coordinates: poly } };
+                    const area = d3.geoArea(subFeature);
+                    if (area > largestArea) {
+                        largestArea = area;
+                        mainlandPoly = subFeature;
+                    }
+                });
+                bounds = pathRef.current.bounds(mainlandPoly);
+            } else {
+                bounds = pathRef.current.bounds(feature);
+            }
 
             // Shift map left if on desktop so country is centered in available real estate
             const shiftX = width > 768 ? 160 : 0;
@@ -247,9 +273,9 @@ export default function WorldMap() {
             const cx = (bounds[0][0] + bounds[1][0]) / 2;
             const cy = (bounds[0][1] + bounds[1][1]) / 2;
 
-            // Scale to fill the entire screen
+            // Scale to fill the screen, but cap for small countries
             const scale = 0.85 / Math.max(dx / width, dy / height);
-            const clampedScale = Math.max(1, Math.min(200, scale));
+            const clampedScale = Math.max(1, Math.min(80, scale));
 
             const tx = (width / 2) - shiftX - clampedScale * cx;
             const ty = height / 2 - clampedScale * cy;

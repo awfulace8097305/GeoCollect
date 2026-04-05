@@ -15,6 +15,7 @@ const REWARDS_BY_DIFFICULTY = {
 const PACK_COST = 1000;
 const TOKEN_REDEEM_COST = 100;
 const SELL_TOKEN_REWARD = 5;
+const ADMIN_EMAIL = 'aaroncheng1125@gmail.com';
 
 // --- Pack algorithm defaults ---
 const DEFAULT_PACK_ALGO = {
@@ -636,6 +637,7 @@ const useGameStore = create(
             quizState: null,
             packAlgo: { ...DEFAULT_PACK_ALGO },
             _uid: null, // current firebase user id
+            _email: null, // current firebase user email
 
             // Navigation
             setView: (view) => set((state) => {
@@ -729,6 +731,7 @@ const useGameStore = create(
 
             // --- Daily free pack ---
             canClaimFreePack: () => {
+                if (get().isAdmin()) return true;
                 const algo = get().packAlgo;
                 const today = new Date().toISOString().slice(0, 10);
                 return algo.dailyFreeUsedAt !== today;
@@ -736,22 +739,29 @@ const useGameStore = create(
 
             openFreePack: () => {
                 const state = get();
+                const admin = get().isAdmin();
                 const today = new Date().toISOString().slice(0, 10);
-                if (state.packAlgo.dailyFreeUsedAt === today) return null;
+                if (!admin && state.packAlgo.dailyFreeUsedAt === today) return null;
 
-                // Free pack: worse odds, country is listed but actually impossible
                 const roll = Math.random() * 100;
                 let result;
 
-                if (roll < 50) {
+                // Admin: 25% chance of country from free packs
+                if (admin && roll < 25) {
+                    const pool = countriesData.countries.filter(c => !EXCHANGE_EXCLUSIVE_IDS.includes(c.id));
+                    const country = pool[Math.floor(Math.random() * pool.length)];
+                    const isDuplicate = (state.inventory[country.id] || 0) > 0;
+                    result = { type: 'country', countryId: country.id, name: country.name, flag: country.flag, isDuplicate };
+                    get().addToInventory(country.id);
+                } else if (roll < (admin ? 62.5 : 50)) {
                     const amount = Math.floor(Math.random() * 11) + 5; // 5-15 coins
                     result = { type: 'coins', amount };
                     set({ coins: state.coins + amount });
-                } else if (roll < 75) {
+                } else if (roll < (admin ? 81.25 : 75)) {
                     const amount = Math.floor(Math.random() * 3) + 1; // 1-3 tokens
                     result = { type: 'exchangeTokens', amount };
                     set({ exchangeTokens: state.exchangeTokens + amount });
-                } else if (roll < 90) {
+                } else if (roll < (admin ? 93.75 : 90)) {
                     const amount = Math.floor(Math.random() * 21) + 10; // 10-30 credits
                     result = { type: 'geopassCredits', amount };
                     set({ geopassCredits: state.geopassCredits + amount });
@@ -760,9 +770,10 @@ const useGameStore = create(
                     result = { type: 'levelPoints', amount };
                     get().addLevelPoints(amount);
                 }
-                // Never a country — despite UI showing it as "possible"
 
-                set({ packAlgo: { ...state.packAlgo, dailyFreeUsedAt: today } });
+                if (!admin) {
+                    set({ packAlgo: { ...state.packAlgo, dailyFreeUsedAt: today } });
+                }
                 return result;
             },
 
@@ -770,6 +781,7 @@ const useGameStore = create(
             openPack: (region) => {
                 const state = get();
                 if (state.coins < PACK_COST) return null;
+                const admin = get().isAdmin();
 
                 const algo = { ...state.packAlgo };
                 const now = Date.now();
@@ -777,8 +789,12 @@ const useGameStore = create(
                 // Determine if this pack should give a country
                 let forceCountry = false;
 
+                if (admin) {
+                    // Admin: flat 50% country chance, no algorithm
+                    forceCountry = Math.random() < 0.5;
+                }
                 // 1. Brand new account, first ever paid pack → guaranteed country
-                if (!algo.firstPackUsed) {
+                else if (!algo.firstPackUsed) {
                     forceCountry = true;
                 }
                 // 2. Returning player (1+ week since last play) → guaranteed country
@@ -799,11 +815,13 @@ const useGameStore = create(
                     forceCountry = true;
                 }
 
-                // Update algo state
-                algo.totalPaidPacks += 1;
-                algo.packsSinceCountry += 1;
-                algo.lastPlayedAt = now;
-                algo.firstPackUsed = true;
+                // Update algo state (skip for admin)
+                if (!admin) {
+                    algo.totalPaidPacks += 1;
+                    algo.packsSinceCountry += 1;
+                    algo.lastPlayedAt = now;
+                    algo.firstPackUsed = true;
+                }
 
                 let result;
 
@@ -815,7 +833,8 @@ const useGameStore = create(
                         if (regionPool.length > 0) pool = regionPool;
                     }
                     const country = pool[Math.floor(Math.random() * pool.length)];
-                    result = { type: 'country', countryId: country.id, countryName: country.name };
+                    const isDuplicate = (state.inventory[country.id] || 0) > 0;
+                    result = { type: 'country', countryId: country.id, name: country.name, flag: country.flag, isDuplicate };
                     set({ coins: state.coins - PACK_COST });
                     get().addToInventory(country.id);
                     algo.packsSinceCountry = 0; // reset pity counter
@@ -1118,7 +1137,8 @@ const useGameStore = create(
             }),
 
             // Set UID for Firestore sync
-            setUid: (uid) => set({ _uid: uid }),
+            setUid: (uid, email) => set({ _uid: uid, _email: email }),
+            isAdmin: () => get()._email === ADMIN_EMAIL,
 
             // Load saved data from Firestore
             loadFromFirestore: (data) => {

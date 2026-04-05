@@ -6,29 +6,42 @@ export default function ExchangeView() {
   const [activeRecipe, setActiveRecipe] = useState(null);
   const [selectedSacrifices, setSelectedSacrifices] = useState([]);
 
-  const ownedCountries = Object.keys(inventory).filter(
+  // Unique owned country IDs (for checking if user has enough)
+  const ownedCountryIds = Object.keys(inventory).filter(
     (id) => inventory[id] > 0 && !EXCHANGE_EXCLUSIVE_IDS.includes(id)
   );
 
-  const toggleSacrifice = (id) => {
+  // Expand duplicates: each copy gets a unique key like "portugal_0", "portugal_1"
+  const ownedCountries = [];
+  ownedCountryIds.forEach(id => {
+    const count = inventory[id];
+    for (let i = 0; i < count; i++) {
+      ownedCountries.push({ id, key: `${id}_${i}` });
+    }
+  });
+
+  const toggleSacrifice = (key) => {
     setSelectedSacrifices((prev) => {
-      if (prev.includes(id)) return prev.filter((s) => s !== id);
+      if (prev.includes(key)) return prev.filter((s) => s !== key);
       if (activeRecipe && prev.length >= activeRecipe.countriesNeeded) return prev;
-      return [...prev, id];
+      return [...prev, key];
     });
   };
+
+  // Get actual country IDs from selected keys
+  const selectedCountryIds = selectedSacrifices.map(key => key.replace(/_\d+$/, ''));
 
   const handleQuickAdd = () => {
     if (!activeRecipe) return;
     const needed = activeRecipe.countriesNeeded;
-    const available = ownedCountries.filter(id => !selectedSacrifices.includes(id));
-    const toAdd = available.slice(0, needed - selectedSacrifices.length);
+    const available = ownedCountries.filter(c => !selectedSacrifices.includes(c.key));
+    const toAdd = available.slice(0, needed - selectedSacrifices.length).map(c => c.key);
     setSelectedSacrifices(prev => [...prev, ...toAdd]);
   };
 
   const handleConfirm = () => {
     if (!activeRecipe) return;
-    const success = executeExchange(activeRecipe.id, selectedSacrifices);
+    const success = executeExchange(activeRecipe.id, selectedCountryIds);
     if (success) {
       setActiveRecipe(null);
       setSelectedSacrifices([]);
@@ -48,7 +61,7 @@ export default function ExchangeView() {
         const owned = alreadyOwned(recipe);
         const hasCoins = coins >= recipe.coinsNeeded;
         const hasTokens = exchangeTokens >= recipe.tokensNeeded;
-        const hasCountries = ownedCountries.length >= recipe.countriesNeeded;
+        const hasCountries = ownedCountryIds.length >= recipe.countriesNeeded;
 
         return (
           <div key={recipe.id} className={`exchange-card ${owned ? 'owned' : ''}`} onClick={() => !owned && handleOpenTrade(recipe)} style={{ cursor: owned ? 'default' : 'pointer' }}>
@@ -105,15 +118,15 @@ export default function ExchangeView() {
                   No countries available to sacrifice
                 </div>
               ) : (
-                ownedCountries.map((id) => {
+                ownedCountries.map(({ id, key }) => {
                   const country = countriesData.countries.find((c) => c.id === id);
                   if (!country) return null;
-                  const isSelected = selectedSacrifices.includes(id);
+                  const isSelected = selectedSacrifices.includes(key);
                   return (
                     <div
-                      key={id}
+                      key={key}
                       className={`sacrifice-item ${isSelected ? 'selected' : ''}`}
-                      onClick={() => toggleSacrifice(id)}
+                      onClick={() => toggleSacrifice(key)}
                     >
                       <div className="sacrifice-item-flag">{country.flag}</div>
                       <div className="sacrifice-item-name">{country.name}</div>

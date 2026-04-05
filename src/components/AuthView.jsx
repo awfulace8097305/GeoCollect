@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signInWithPopup, sendPasswordResetEmail,
+  linkWithCredential, EmailAuthProvider
+} from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 
 export default function AuthView() {
@@ -8,6 +12,28 @@ export default function AuthView() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+
+  const fmtError = (err) => {
+    const msg = err.code?.replace('auth/', '').replace(/-/g, ' ') || 'Something went wrong';
+    return msg.charAt(0).toUpperCase() + msg.slice(1);
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email) {
+      setError('Enter your email first');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setResetSent(true);
+    } catch (err) {
+      setError(fmtError(err));
+    }
+    setLoading(false);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,8 +46,24 @@ export default function AuthView() {
         await createUserWithEmailAndPassword(auth, email, password);
       }
     } catch (err) {
-      const msg = err.code?.replace('auth/', '').replace(/-/g, ' ') || 'Something went wrong';
-      setError(msg.charAt(0).toUpperCase() + msg.slice(1));
+      // Email already used by Google — sign in with Google then link email/password
+      if (err.code === 'auth/email-already-in-use') {
+        try {
+          const result = await signInWithPopup(auth, googleProvider);
+          const credential = EmailAuthProvider.credential(email, password);
+          await linkWithCredential(result.user, credential);
+          return;
+        } catch (linkErr) {
+          if (linkErr.code === 'auth/provider-already-linked') {
+            // Already linked, just sign in
+            try { await signInWithEmailAndPassword(auth, email, password); return; } catch {}
+          }
+          setError('Sign in with Google first, then you can add a password');
+          setLoading(false);
+          return;
+        }
+      }
+      setError(fmtError(err));
     }
     setLoading(false);
   };
@@ -30,12 +72,19 @@ export default function AuthView() {
     setError('');
     setLoading(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
+      // If user previously had email/password account, Google sign-in with same email
+      // automatically merges under Firebase "One account per email" setting
+      void result;
     } catch (err) {
-      if (err.code !== 'auth/popup-closed-by-user') {
-        const msg = err.code?.replace('auth/', '').replace(/-/g, ' ') || 'Something went wrong';
-        setError(msg.charAt(0).toUpperCase() + msg.slice(1));
+      if (err.code === 'auth/popup-closed-by-user') { setLoading(false); return; }
+      // Existing email/password account — link Google to it
+      if (err.code === 'auth/account-exists-with-different-credential') {
+        setError('This email has a password account. Log in with email first, then link Google.');
+        setLoading(false);
+        return;
       }
+      setError(fmtError(err));
     }
     setLoading(false);
   };
@@ -66,9 +115,15 @@ export default function AuthView() {
             minLength={6}
           />
           {error && <div className="auth-error">{error}</div>}
+          {resetSent && <div className="auth-success">Reset link sent! Check your inbox.</div>}
           <button type="submit" className="auth-btn-primary" disabled={loading}>
             {loading ? '...' : isLogin ? 'Log In' : 'Sign Up'}
           </button>
+          {isLogin && (
+            <button type="button" className="auth-forgot" onClick={handleForgotPassword} disabled={loading}>
+              Forgot password?
+            </button>
+          )}
         </form>
 
         <div className="auth-divider">

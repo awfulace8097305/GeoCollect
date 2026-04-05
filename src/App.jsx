@@ -23,7 +23,7 @@ function App() {
       return;
     }
 
-    setUid(user.uid);
+    setUid(user.uid, user.email);
     loadUserData(user.uid).then((data) => {
       if (data) {
         loadFromFirestore(data);
@@ -50,7 +50,7 @@ function App() {
       await saveUserDataNow(user.uid, useGameStore.getState());
     }
     clearData();
-    setUid(null);
+    setUid(null, null);
     await logout();
   };
 

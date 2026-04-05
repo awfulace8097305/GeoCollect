@@ -9,7 +9,7 @@ const DROP_TABLE = [
   { type: 'tokens', chance: '25%', desc: '2–5 Exchange Tokens', icon: '🔄' },
   { type: 'credits', chance: '18%', desc: '30–60 GeoPass Credits', icon: '🎫' },
   { type: 'lp', chance: '12%', desc: '50–110 Level Points', icon: '⭐' },
-  { type: 'country', chance: '~rare', desc: 'Country (pity system)', icon: '🏳️' },
+  { type: 'country', chance: '3%', desc: '1 Random Country', icon: '🏳️' },
 ];
 
 const FREE_DROP_TABLE = [

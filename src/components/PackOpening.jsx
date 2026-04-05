@@ -14,11 +14,14 @@ function getResultDisplay(result) {
     case 'geopassCredits': return { icon: '🎫', text: `${result.amount} GeoPass Credits`, detail: 'Unlock more GeoPass tiers' };
     case 'levelPoints': return { icon: '⭐', text: `${result.amount} Level Points`, detail: 'Progress toward your next level' };
     case 'wildcard': return { icon: '🃏', text: WILDCARD_NAMES[result.wildcard] || 'Wildcard', detail: 'Wildcard added — use it in quizzes' };
-    case 'country': return {
+    case 'country': {
+      const name = result.name || result.countryId;
+      const capitalized = name.replace(/\b\w/g, c => c.toUpperCase());
+      return {
       icon: result.flag || '🌍',
-      text: result.name || result.countryId,
+      text: capitalized,
       detail: result.isDuplicate ? 'You already have this one' : 'A new addition to your collection!',
-    };
+    }; }
     default: return { icon: '🎁', text: 'Reward', detail: '' };
   }
 }

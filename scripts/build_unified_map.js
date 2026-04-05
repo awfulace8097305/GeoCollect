@@ -3,6 +3,9 @@ import * as topojson from 'topojson-client';
 import * as turf from '@turf/turf';
 import * as d3 from 'd3-geo';
 
+// Use 10m high-res data for ALL countries
+const USE_HIGHRES_FOR_ALL = true;
+
 const SAFE_MICROSTATES = [
     'antigua_and_barbuda', 'bahamas', 'barbados', 'dominica', 'dominican_republic',
     'grenada', 'haiti', 'jamaica', 'saint_kitts_and_nevis', 'saint_lucia',
@@ -11,7 +14,7 @@ const SAFE_MICROSTATES = [
     'sao_tome_and_principe', 'cape_verde', 'malta', 'bahrain', 'singapore',
     'san_marino', 'vatican_city', 'monaco', 'liechtenstein', 'andorra',
     'kiribati', 'samoa', 'tonga', 'tuvalu', 'micronesia', 'marshall_islands',
-    'palau', 'nauru'
+    'palau', 'nauru',
 ];
 
 const NAME_MAP = {
@@ -61,11 +64,7 @@ const mapTranslations = {
 };
 
 async function buildCleanMap() {
-    console.log('Loading base 110m TopoJSON...');
-    const world110m = JSON.parse(fs.readFileSync('src/data/world.json', 'utf8'));
-    const baseGeo = topojson.feature(world110m, world110m.objects.countries);
-
-    console.log('Fetching 10m high-res TopoJSON for microstates...');
+    console.log('Fetching 10m high-res TopoJSON...');
     const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-10m.json');
     const world10m = await res.json();
     const highResGeo = topojson.feature(world10m, world10m.objects.countries);
@@ -76,23 +75,23 @@ async function buildCleanMap() {
         'w_sahara': 'morocco',
         'somaliland': 'somalia',
         'kosovo': 'serbia',
-        'falkland_is': 'united_kingdom', // Ensure UK gets Falklands
+        'falkland_is': 'united_kingdom',
         'greenland': 'denmark',
         'fr_s_antarctic_lands': 'france',
         'new_caledonia': 'france',
         'puerto_rico': 'united_states',
         'palestine': 'israel',
+        'taiwan': 'china',
     };
 
-    const geometries = world110m.objects.countries.geometries;
+    // Group all 10m geometries by country ID
     const geometryGroups = {};
-
-    geometries.forEach(g => {
-        let name = g.properties.name;
+    world10m.objects.countries.geometries.forEach(g => {
+        let name = g.properties?.name;
         if (!name) return;
         if (mapTranslations[name]) name = mapTranslations[name];
 
-        let id = name.toLowerCase()
+        let id = NAME_MAP[name] || name.toLowerCase()
             .replace(/ /g, '_')
             .replace(/-/g, '_')
             .replace(/ã/g, 'a')
@@ -110,14 +109,10 @@ async function buildCleanMap() {
 
     const finalFeatures = [];
     const coastFeatures = [];
-    const seenIds = new Set();
 
-    // Process base 110m merged features
+    // Build all countries from 10m data with territory merging
     for (const [id, geoms] of Object.entries(geometryGroups)) {
-        if (SAFE_MICROSTATES.includes(id)) continue;
-
-        // Use TopoJSON native merge to keep spherical arc stitching!
-        const mergedGeometry = topojson.merge(world110m, geoms);
+        const mergedGeometry = topojson.merge(world10m, geoms);
         const feature = {
             type: "Feature",
             id: id,
@@ -125,10 +120,9 @@ async function buildCleanMap() {
             geometry: mergedGeometry
         };
         finalFeatures.push(feature);
-        seenIds.add(id);
 
         // Coastline mesh generation
-        const coastMesh = topojson.mesh(world110m, world110m.objects.countries, (a, b) => a === b && geoms.includes(a));
+        const coastMesh = topojson.mesh(world10m, world10m.objects.countries, (a, b) => a === b && geoms.includes(a));
         if (coastMesh && coastMesh.coordinates.length > 0) {
             coastFeatures.push({
                 type: "Feature",
@@ -138,46 +132,7 @@ async function buildCleanMap() {
         }
     }
 
-    console.log(`Kept ${finalFeatures.length} base features. Injecting microstates...`);
-
-    let injected = 0;
-
-    // Group HighRes geometries to fetch true mathematical coast outlines
-    const highResGeomGroups = {};
-    world10m.objects.countries.geometries.forEach(g => {
-        if (!g.properties || !g.properties.name) return;
-        let name = g.properties.name;
-        let cid = NAME_MAP[name] || name.toLowerCase().replace(/ /g, '_').replace(/'/g, '');
-        if (!highResGeomGroups[cid]) highResGeomGroups[cid] = [];
-        highResGeomGroups[cid].push(g);
-    });
-
-    highResGeo.features.forEach(f => {
-        if (!f.properties || !f.properties.name) return;
-
-        let name = f.properties.name;
-        let id = NAME_MAP[name] || name.toLowerCase().replace(/ /g, '_').replace(/'/g, '');
-
-        if (SAFE_MICROSTATES.includes(id) && !seenIds.has(id)) {
-            f.id = id;
-            f.properties = { name: name };
-            finalFeatures.push(f);
-            seenIds.add(id);
-            injected++;
-
-            const hrGeoms = highResGeomGroups[id] || [];
-            const coastMesh = topojson.mesh(world10m, world10m.objects.countries, (a, b) => a === b && hrGeoms.includes(a));
-            if (coastMesh && coastMesh.coordinates.length > 0) {
-                coastFeatures.push({
-                    type: "Feature",
-                    id: id,
-                    geometry: coastMesh
-                });
-            }
-        }
-    });
-
-    console.log(`Successfully injected ${injected} microstate polygons!`);
+    console.log(`Built ${finalFeatures.length} high-res features from 10m data.`);
 
     // Ensure all exported GeoJSON features are spherically correct (Clockwise for D3)
     // If geoArea > 2 * Pi, it means the polygon is inverted (Counter-Clockwise).
