@@ -16,7 +16,6 @@ const GEOJSON_ID_MAP = {
 const COUNTRY_TO_GEOJSON = {
   'guinea_bissau': 'guinea-bissau',
   'timor_leste': 'timor-leste',
-  'sao_tomé_and_principe': 'sao_tome_and_principe',
 };
 
 // Countries too small to place on a blank map — excluded from map quiz
@@ -28,7 +27,7 @@ const EXCLUDED_SMALL_COUNTRIES = new Set([
   'mauritius', 'comoros', 'seychelles', 'maldives',
   'andorra', 'monaco', 'san_marino', 'vatican_city', 'liechtenstein', 'malta',
   'bahrain', 'singapore',
-  'cape_verde', 'sao_tomé_and_principe',
+  'cape_verde', 'sao_tome_and_principe',
 ]);
 
 const REGION_TO_CONTINENT = {

@@ -15,11 +15,9 @@ function getResultDisplay(result) {
     case 'levelPoints': return { icon: '⭐', text: `${result.amount} Level Points`, detail: 'Progress toward your next level' };
     case 'wildcard': return { icon: '🃏', text: WILDCARD_NAMES[result.wildcard] || 'Wildcard', detail: 'Wildcard added — use it in quizzes' };
     case 'country': {
-      const name = result.name || result.countryId;
-      const capitalized = name.replace(/\b\w/g, c => c.toUpperCase());
       return {
       icon: result.flag || '🌍',
-      text: capitalized,
+      text: result.name || result.countryId,
       detail: result.isDuplicate ? 'You already have this one' : 'A new addition to your collection!',
     }; }
     default: return { icon: '🎁', text: 'Reward', detail: '' };

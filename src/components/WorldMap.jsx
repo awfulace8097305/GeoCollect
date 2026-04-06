@@ -25,11 +25,33 @@ const POINT_COUNTRIES = [
     ['cape_verde', -23.60, 14.93], ['sao_tome_and_principe', 6.61, 0.19],
 ];
 
-// Merge contested territories / fix GeoJSON keys
-const GEOJSON_ID_MAP = {
+// Base GeoJSON ID fixes (always applied)
+const GEOJSON_ID_MAP_BASE = {
     'guinea-bissau': 'guinea_bissau',
     'timor-leste': 'timor_leste',
-    'n._cyprus': 'cyprus', // Merge Northern Cyprus into Cyprus
+    'n._cyprus': 'cyprus',
+};
+
+// Region-specific ID overrides — merge territories into parent countries
+// For regions that don't recognize certain states, remap their GeoJSON id
+// to the parent country so they render as part of it.
+const GEOJSON_ID_MAP_BY_REGION = {
+    INTL:  {},  // Kosovo + Taiwan independent
+    CN:    { 'taiwan': 'china', 'kosovo': 'serbia' },
+    IN:    {},
+    RU:    { 'kosovo': 'serbia' },
+    JP_KR: {},
+    AR:    {},
+};
+
+// Disputed territories per map region — dashed border + diagonal stripe fill
+const DISPUTED_BY_REGION = {
+    INTL:  new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
+    CN:    new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
+    IN:    new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
+    RU:    new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
+    JP_KR: new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
+    AR:    new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
 };
 
 const ZOOM_REGIONS = [
@@ -73,7 +95,7 @@ const CAPITAL_COORDS = {
     croatia: [15.98, 45.81], bosnia_and_herzegovina: [18.41, 43.86], montenegro: [19.26, 42.44],
     albania: [19.82, 41.33], north_macedonia: [21.43, 42.00], greece: [23.73, 37.98],
     malta: [14.51, 35.90], romania: [26.10, 44.43], bulgaria: [23.32, 42.70],
-    serbia: [20.47, 44.81], moldova: [28.84, 47.01], ukraine: [30.52, 50.45],
+    serbia: [20.47, 44.81], kosovo: [21.17, 42.67], moldova: [28.84, 47.01], ukraine: [30.52, 50.45],
     belarus: [27.55, 53.90], turkey: [32.86, 39.93], cyprus: [33.38, 35.19],
     lebanon: [35.50, 33.89], syria: [36.29, 33.51], israel: [35.22, 31.77],
     jordan: [35.93, 31.95], iraq: [44.37, 33.34], kuwait: [47.98, 29.37],
@@ -88,7 +110,7 @@ const CAPITAL_COORDS = {
     laos: [102.63, 17.97], vietnam: [105.85, 21.03], cambodia: [104.92, 11.56],
     malaysia: [101.69, 3.14], singapore: [103.82, 1.35], brunei: [114.94, 4.94],
     indonesia: [106.85, -6.21], philippines: [120.98, 14.60], timor_leste: [125.57, -8.56],
-    china: [116.41, 39.90], mongolia: [106.91, 47.92], north_korea: [125.75, 39.02],
+    china: [116.41, 39.90], taiwan: [121.56, 25.03], mongolia: [106.91, 47.92], north_korea: [125.75, 39.02],
     south_korea: [126.98, 37.57], japan: [139.69, 35.68], russia: [37.62, 55.76],
     canada: [-75.70, 45.42], united_states: [-77.04, 38.90], mexico: [-99.13, 19.43],
     guatemala: [-90.53, 14.64], belize: [-88.77, 17.25], honduras: [-87.22, 14.07],
@@ -119,7 +141,7 @@ const LARGEST_CITY_COORDS = {
     united_arab_emirates: [55.27, 25.20], kazakhstan: [76.95, 43.24],
     pakistan: [67.01, 24.86], india: [72.88, 19.08], myanmar: [96.17, 16.87],
     vietnam: [106.63, 10.82], malaysia: [101.69, 3.14], philippines: [121.03, 14.65],
-    china: [121.47, 31.23], united_states: [-74.01, 40.71], canada: [-79.38, 43.65],
+    china: [121.47, 31.23], taiwan: [121.47, 25.01], united_states: [-74.01, 40.71], canada: [-79.38, 43.65],
     brazil: [-46.63, -23.55], ecuador: [-79.90, -2.17], bolivia: [-63.18, -17.79],
     australia: [151.21, -33.87], new_zealand: [174.76, -36.85],
     switzerland: [8.54, 47.38], liechtenstein: [9.51, 47.17], gambia: [-16.68, 13.44],
@@ -146,6 +168,12 @@ export default function WorldMap() {
     const colorMap = useGameStore(s => s.colorMap);
     const level = useGameStore(s => s.level);
     const levelPoints = useGameStore(s => s.levelPoints);
+    const mapRegion = useGameStore(s => s.mapRegion) || 'INTL';
+    const disputedTerritories = DISPUTED_BY_REGION[mapRegion] || DISPUTED_BY_REGION.INTL;
+    const geoJsonIdMap = useMemo(() => ({
+        ...GEOJSON_ID_MAP_BASE,
+        ...(GEOJSON_ID_MAP_BY_REGION[mapRegion] || {}),
+    }), [mapRegion]);
 
     const [activeInfoCountry, setActiveInfoCountry] = useState(null);
 
@@ -353,6 +381,20 @@ export default function WorldMap() {
         svgRef.current.style.setProperty('--glow-radius', `5px`);
         svgRef.current.style.setProperty('--glow-radius-hover', `10px`);
 
+        // SVG defs for disputed territory stripe pattern
+        let defs = svg.select('defs');
+        if (defs.empty()) defs = svg.append('defs');
+        defs.selectAll('*').remove();
+        const pattern = defs.append('pattern')
+            .attr('id', 'disputed-stripes')
+            .attr('patternUnits', 'userSpaceOnUse')
+            .attr('width', 6).attr('height', 6)
+            .attr('patternTransform', 'rotate(45)');
+        pattern.append('rect').attr('width', 6).attr('height', 6).attr('fill', '#1e2a45');
+        pattern.append('line')
+            .attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 6)
+            .attr('stroke', 'rgba(255,255,255,0.15)').attr('stroke-width', 2);
+
         const g = svg.append('g');
         gRef.current = g;
 
@@ -374,13 +416,13 @@ export default function WorldMap() {
             .data(parsedCoastlinesGeoJson.features)
             .enter().append('path')
             .attr('class', d => {
-                const id = GEOJSON_ID_MAP[d.id] || d.id;
+                const id = geoJsonIdMap[d.id] || d.id;
                 return `country-glow-path country-glow-path-${id} ${collectedSet.has(id) ? 'collected' : 'uncollected'}`;
             })
             .attr('d', path)
             .attr('fill', 'none')
             .style('color', d => {
-                const id = GEOJSON_ID_MAP[d.id] || d.id;
+                const id = geoJsonIdMap[d.id] || d.id;
                 return collectedSet.has(id) ? (colorMap[id] || '#4FC3F7') : 'transparent';
             })
             .style('stroke', 'currentColor'); // D3 will use the CSS variables for true styling
@@ -392,32 +434,35 @@ export default function WorldMap() {
             .data(parsedGeoJson.features)
             .enter().append('path')
             .attr('class', d => {
-                const countryId = GEOJSON_ID_MAP[d.id] || d.id;
+                const countryId = geoJsonIdMap[d.id] || d.id;
+                if (disputedTerritories.has(d.id)) return `country-path country-path-${countryId} disputed`;
                 const isCollected = collectedSet.has(countryId);
                 return `country-path country-path-${countryId} ${isCollected ? 'collected' : 'uncollected'}`;
             })
             .attr('d', path)
             .style('fill', d => {
-                const countryId = GEOJSON_ID_MAP[d.id] || d.id;
+                if (disputedTerritories.has(d.id)) return 'url(#disputed-stripes)';
+                const countryId = geoJsonIdMap[d.id] || d.id;
                 return collectedSet.has(countryId) ? (colorMap[countryId] || '#4FC3F7') : '';
             })
             .style('color', d => {
-                const countryId = GEOJSON_ID_MAP[d.id] || d.id;
+                const countryId = geoJsonIdMap[d.id] || d.id;
                 return collectedSet.has(countryId) ? (colorMap[countryId] || '#4FC3F7') : 'transparent';
             })
             .style('stroke', d => {
-                const countryId = GEOJSON_ID_MAP[d.id] || d.id;
+                if (disputedTerritories.has(d.id)) return 'rgba(255,255,255,0.5)';
+                const countryId = geoJsonIdMap[d.id] || d.id;
                 return collectedSet.has(countryId) ? (colorMap[countryId] || '#4FC3F7') : '';
             })
             .attr('aria-label', d => d.properties?.name || '')
             .on('mouseenter', (event, d) => {
-                const id = GEOJSON_ID_MAP[d.id] || d.id;
+                const id = geoJsonIdMap[d.id] || d.id;
                 svg.selectAll(`.country-path-${id}`).classed('hovered', true);
                 svg.selectAll(`.country-glow-path-${id}`).classed('hovered', true);
                 svg.selectAll(`.point-marker-${id} circle:first-child`).attr('r', 6);
             })
             .on('mouseleave', (event, d) => {
-                const id = GEOJSON_ID_MAP[d.id] || d.id;
+                const id = geoJsonIdMap[d.id] || d.id;
                 svg.selectAll(`.country-path-${id}`).classed('hovered', false);
                 svg.selectAll(`.country-glow-path-${id}`).classed('hovered', false);
                 const k = currentTransformRef.current.k;
@@ -425,7 +470,7 @@ export default function WorldMap() {
             })
             .on('click', function (event, d) {
                 event.stopPropagation();
-                const id = GEOJSON_ID_MAP[d.id] || d.id;
+                const id = geoJsonIdMap[d.id] || d.id;
                 onCountryClick(id, d);
             });
 
@@ -510,7 +555,7 @@ export default function WorldMap() {
             clearOverlayAndSidebar();
         });
 
-    }, [colorMap, clearOverlayAndSidebar, onCountryClick, onPointClick]);
+    }, [colorMap, disputedTerritories, geoJsonIdMap, clearOverlayAndSidebar, onCountryClick, onPointClick]);
 
     useEffect(() => {
         renderMap();

@@ -62,7 +62,7 @@ const FLAG_COLORS = {
     south_sudan: ['#078930', '#0F47AF', '#DA121A', '#FFFFFF'],
     congo: ['#009543', '#FBDE4A', '#DC241F'],
     gabon: ['#009E60', '#FCD116', '#3A75C4'],
-    sao_tomé_and_principe: ['#12AD2B', '#FFD700', '#D21034'],
+    sao_tome_and_principe: ['#12AD2B', '#FFD700', '#D21034'],
     equatorial_guinea: ['#3E9A00', '#E32118', '#0073CE', '#FFFFFF'],
     central_african_republic: ['#003082', '#289611', '#FFFFFF', '#FFCE00', '#D21034'],
     cameroon: ['#007A5E', '#CE1126', '#FCD116'],
@@ -136,6 +136,7 @@ const FLAG_COLORS = {
     romania: ['#002B7F', '#FCD116', '#CE1126'],
     bulgaria: ['#FFFFFF', '#00966E', '#D62612'],
     serbia: ['#C6363C', '#0C4076', '#FFFFFF'],
+    kosovo: ['#244AA5', '#D0A650', '#FFFFFF'],
     moldova: ['#003DA5', '#FFD200', '#CC092F'],
     ukraine: ['#005BBB', '#FFD500'],
     belarus: ['#D22730', '#009739', '#FFFFFF'],
@@ -187,6 +188,7 @@ const FLAG_COLORS = {
     timor_leste: ['#DC241F', '#FFC726', '#000000'],
     // East Asia
     china: ['#DE2910', '#FFDE00'],
+    taiwan: ['#FE0000', '#000095', '#FFFFFF'],
     mongolia: ['#C4272F', '#015197', '#F9CF02'],
     north_korea: ['#ED1C27', '#024FA2', '#FFFFFF'],
     south_korea: ['#FFFFFF', '#CD2E3A', '#0047A0', '#000000'],
@@ -378,7 +380,8 @@ const ADJACENCY = {
     greece: ['albania', 'north_macedonia', 'bulgaria', 'turkey'],
     romania: ['hungary', 'ukraine', 'moldova', 'bulgaria', 'serbia'],
     bulgaria: ['romania', 'serbia', 'north_macedonia', 'greece', 'turkey'],
-    serbia: ['hungary', 'romania', 'bulgaria', 'north_macedonia', 'albania', 'montenegro', 'bosnia_and_herzegovina', 'croatia'],
+    serbia: ['hungary', 'romania', 'bulgaria', 'north_macedonia', 'kosovo', 'albania', 'montenegro', 'bosnia_and_herzegovina', 'croatia'],
+    kosovo: ['serbia', 'north_macedonia', 'albania', 'montenegro'],
     moldova: ['romania', 'ukraine'],
     ukraine: ['poland', 'slovakia', 'hungary', 'romania', 'moldova', 'belarus', 'russia'],
     belarus: ['poland', 'lithuania', 'latvia', 'ukraine', 'russia'],
@@ -418,7 +421,8 @@ const ADJACENCY = {
     brunei: ['malaysia'],
     indonesia: ['malaysia', 'papua_new_guinea', 'timor_leste'],
     timor_leste: ['indonesia'],
-    china: ['russia', 'mongolia', 'north_korea', 'kazakhstan', 'kyrgyzstan', 'tajikistan', 'afghanistan', 'pakistan', 'india', 'nepal', 'bhutan', 'myanmar', 'laos', 'vietnam'],
+    china: ['russia', 'mongolia', 'north_korea', 'taiwan', 'kazakhstan', 'kyrgyzstan', 'tajikistan', 'afghanistan', 'pakistan', 'india', 'nepal', 'bhutan', 'myanmar', 'laos', 'vietnam'],
+    taiwan: ['china', 'japan', 'philippines'],
     mongolia: ['russia', 'china'],
     north_korea: ['china', 'south_korea', 'russia'],
     south_korea: ['north_korea'],
@@ -636,7 +640,9 @@ const useGameStore = create(
             selectedCountry: null,
             quizState: null,
             packAlgo: { ...DEFAULT_PACK_ALGO },
+            mapRegion: null, // detected at signup: INTL, CN, IN, RU, JP_KR, AR
             _uid: null, // current firebase user id
+            _firestoreReady: false, // true after Firestore data is loaded — prevents overwriting remote with empty local state
             _email: null, // current firebase user email
 
             // Navigation
@@ -1147,6 +1153,7 @@ const useGameStore = create(
                     'coins', 'inventory', 'colorMap', 'level', 'levelPoints',
                     'geopassCredits', 'geopassTier', 'geopassPlusActive', 'geopassClaimed',
                     'exchangeTokens', 'wildcards', 'quizCategory', 'quizDifficulty', 'packAlgo',
+                    'mapRegion',
                 ];
                 const patch = {};
                 for (const key of fields) {
@@ -1156,6 +1163,7 @@ const useGameStore = create(
                 if (patch.packAlgo) {
                     patch.packAlgo = { ...DEFAULT_PACK_ALGO, ...patch.packAlgo };
                 }
+                patch._firestoreReady = true;
                 set(patch);
             },
 
@@ -1180,6 +1188,7 @@ const useGameStore = create(
                     selectedCountry: null,
                     quizState: null,
                     packAlgo: { ...DEFAULT_PACK_ALGO },
+                    mapRegion: null,
                 });
             },
         }),
@@ -1223,14 +1232,15 @@ const useGameStore = create(
                 quizCategory: state.quizCategory,
                 quizDifficulty: state.quizDifficulty,
                 packAlgo: state.packAlgo,
+                mapRegion: state.mapRegion,
             }),
         }
     )
 );
 
-// Auto-save to Firestore whenever state changes (if logged in)
+// Auto-save to Firestore whenever state changes (if logged in AND Firestore data loaded)
 useGameStore.subscribe((state) => {
-    if (state._uid) {
+    if (state._uid && state._firestoreReady) {
         saveUserData(state._uid, state);
     }
 });

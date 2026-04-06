@@ -5,7 +5,7 @@ const SAVE_FIELDS = [
   'coins', 'inventory', 'colorMap', 'level', 'levelPoints',
   'geopassCredits', 'geopassTier', 'geopassPlusActive', 'geopassClaimed',
   'exchangeTokens', 'wildcards', 'quizCategory', 'quizDifficulty',
-  'packAlgo',
+  'packAlgo', 'mapRegion',
 ];
 
 let unsubSnapshot = null;

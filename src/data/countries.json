@@ -347,7 +347,7 @@
       "flag": "🇬🇦"
     },
     {
-      "id": "sao_tomé_and_principe",
+      "id": "sao_tome_and_principe",
       "name": "São Tomé and Príncipe",
       "price": 378,
       "region": "Central Africa",
@@ -1151,6 +1151,18 @@
       "flag": "🇷🇸"
     },
     {
+      "id": "kosovo",
+      "name": "Kosovo",
+      "price": 915,
+      "region": "Eastern Europe",
+      "capital": "Pristina",
+      "largest_city": "Pristina",
+      "population": 1873160,
+      "area": 10887,
+      "alpha2": "XK",
+      "flag": "🇽🇰"
+    },
+    {
       "id": "moldova",
       "name": "Moldova",
       "price": 921,
@@ -1701,6 +1713,18 @@
       "area": 9596961,
       "alpha2": "CN",
       "flag": "🇨🇳"
+    },
+    {
+      "id": "taiwan",
+      "name": "Taiwan",
+      "price": 1320,
+      "region": "East Asia",
+      "capital": "Taipei",
+      "largest_city": "New Taipei",
+      "population": 23894394,
+      "area": 36193,
+      "alpha2": "TW",
+      "flag": "🇹🇼"
     },
     {
       "id": "mongolia",

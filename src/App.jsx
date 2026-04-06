@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import useGameStore from './store/gameStore';
 import { useAuth } from './AuthContext';
-import { loadUserData, saveUserDataNow } from './store/firestoreSync';
+import { loadUserData, saveUserData, saveUserDataNow } from './store/firestoreSync';
+import { detectMapRegion } from './utils/regionDetect';
 import WorldMap from './components/WorldMap';
 import ShopView from './components/ShopView';
 import QuizView from './components/QuizView';
@@ -24,9 +25,20 @@ function App() {
     }
 
     setUid(user.uid, user.email);
-    loadUserData(user.uid).then((data) => {
+    loadUserData(user.uid).then(async (data) => {
       if (data) {
         loadFromFirestore(data);
+        // Backfill mapRegion for existing users who signed up before this feature
+        if (!data.mapRegion) {
+          const region = await detectMapRegion();
+          useGameStore.setState({ mapRegion: region });
+          saveUserData(user.uid, useGameStore.getState());
+        }
+      } else {
+        // New user — detect region from IP and lock it permanently
+        const region = await detectMapRegion();
+        useGameStore.setState({ mapRegion: region, _firestoreReady: true });
+        saveUserData(user.uid, useGameStore.getState());
       }
       setLoading(false);
     });
