@@ -36,7 +36,7 @@ const FLAG_COLORS = {
     lesotho: ['#00209F', '#009543', '#FFFFFF'],
     eswatini: ['#3E5EB9', '#FFD900', '#B10C0C'],
     namibia: ['#003580', '#009543', '#D21034'],
-    botswana: ['#75AADB', '#FFFFFF', '#000000'],
+    botswana: ['#75AADB', '#000000', '#FFFFFF'],
     zimbabwe: ['#319208', '#FFD200', '#DE2010'],
     mozambique: ['#009A44', '#FCE100', '#D21034'],
     south_africa: ['#007A4D', '#FFB612', '#DE3831', '#002395', '#000000'],
@@ -63,8 +63,8 @@ const FLAG_COLORS = {
     congo: ['#009543', '#FBDE4A', '#DC241F'],
     gabon: ['#009E60', '#FCD116', '#3A75C4'],
     sao_tome_and_principe: ['#12AD2B', '#FFD700', '#D21034'],
-    equatorial_guinea: ['#3E9A00', '#E32118', '#0073CE', '#FFFFFF'],
-    central_african_republic: ['#003082', '#289611', '#FFFFFF', '#FFCE00', '#D21034'],
+    equatorial_guinea: ['#0073CE', '#3E9A00', '#E32118', '#FFFFFF'],
+    central_african_republic: ['#FFCE00', '#003082', '#289611', '#FFFFFF', '#D21034'],
     cameroon: ['#007A5E', '#CE1126', '#FCD116'],
     chad: ['#002664', '#FECB00', '#C60C30'],
     // West Africa
@@ -100,7 +100,7 @@ const FLAG_COLORS = {
     ireland: ['#169B62', '#FF883E', '#FFFFFF'],
     united_kingdom: ['#012169', '#C8102E', '#FFFFFF'],
     netherlands: ['#AE1C28', '#FFFFFF', '#21468B'],
-    belgium: ['#000000', '#FFD100', '#FF0F21'],
+    belgium: ['#FFD100', '#FF0F21', '#000000'],
     luxembourg: ['#00A1DE', '#ED2939', '#FFFFFF'],
     // Northern Europe
     iceland: ['#003897', '#D72828', '#FFFFFF'],
@@ -112,13 +112,13 @@ const FLAG_COLORS = {
     latvia: ['#9E3039', '#FFFFFF'],
     lithuania: ['#FDB913', '#006A44', '#C1272D'],
     // Central Europe
-    germany: ['#000000', '#DD0000', '#FFCC00'],
+    germany: ['#DD0000', '#FFCC00', '#000000'],
     switzerland: ['#FF0000', '#FFFFFF'],
     austria: ['#ED2939', '#FFFFFF'],
     liechtenstein: ['#002B7F', '#CE1126', '#FFD700'],
-    czech_republic: ['#FFFFFF', '#D7141A', '#11457E'],
-    slovakia: ['#FFFFFF', '#0B4EA2', '#EE1C25'],
-    poland: ['#FFFFFF', '#DC143C'],
+    czech_republic: ['#D7141A', '#11457E', '#FFFFFF'],
+    slovakia: ['#0B4EA2', '#EE1C25', '#FFFFFF'],
+    poland: ['#DC143C', '#FFFFFF'],
     hungary: ['#CE2939', '#FFFFFF', '#477050'],
     // Southern Europe
     italy: ['#008C45', '#FFFFFF', '#CD212A'],
@@ -134,7 +134,7 @@ const FLAG_COLORS = {
     malta: ['#CF142B', '#FFFFFF'],
     // Eastern Europe
     romania: ['#002B7F', '#FCD116', '#CE1126'],
-    bulgaria: ['#FFFFFF', '#00966E', '#D62612'],
+    bulgaria: ['#00966E', '#D62612', '#FFFFFF'],
     serbia: ['#C6363C', '#0C4076', '#FFFFFF'],
     kosovo: ['#244AA5', '#D0A650', '#FFFFFF'],
     moldova: ['#003DA5', '#FFD200', '#CC092F'],
@@ -166,7 +166,7 @@ const FLAG_COLORS = {
     tajikistan: ['#CC0000', '#FFFFFF', '#006600'],
     kyrgyzstan: ['#E8112D', '#FFD700'],
     // South Asia
-    afghanistan: ['#000000', '#CE1126', '#007A36'],
+    afghanistan: ['#007A36', '#CE1126', '#000000'],
     pakistan: ['#01411C', '#FFFFFF'],
     india: ['#FF9933', '#FFFFFF', '#138808', '#000080'],
     nepal: ['#DC143C', '#003893'],
@@ -180,7 +180,7 @@ const FLAG_COLORS = {
     laos: ['#CE1126', '#002868', '#FFFFFF'],
     vietnam: ['#DA251D', '#FFCD00'],
     cambodia: ['#032EA1', '#E00025', '#FFFFFF'],
-    malaysia: ['#010066', '#CC0001', '#FFFFFF', '#FFD000'],
+    malaysia: ['#003DA5', '#CC0001', '#FFD000', '#FFFFFF'],
     singapore: ['#ED2939', '#FFFFFF'],
     brunei: ['#F7E017', '#FFFFFF', '#000000', '#CF1124'],
     indonesia: ['#FF0000', '#FFFFFF'],
@@ -191,10 +191,10 @@ const FLAG_COLORS = {
     taiwan: ['#FE0000', '#000095', '#FFFFFF'],
     mongolia: ['#C4272F', '#015197', '#F9CF02'],
     north_korea: ['#ED1C27', '#024FA2', '#FFFFFF'],
-    south_korea: ['#FFFFFF', '#CD2E3A', '#0047A0', '#000000'],
-    japan: ['#FFFFFF', '#BC002D'],
+    south_korea: ['#CD2E3A', '#0047A0', '#FFFFFF', '#000000'],
+    japan: ['#BC002D', '#FFFFFF'],
     // Russia
-    russia: ['#FFFFFF', '#0039A6', '#D52B1E'],
+    russia: ['#0039A6', '#D52B1E', '#FFFFFF'],
     // North & Central America
     canada: ['#FF0000', '#FFFFFF'],
     united_states: ['#3C3B6E', '#B22234', '#FFFFFF'],
@@ -452,55 +452,103 @@ const ADJACENCY = {
     papua_new_guinea: ['indonesia'],
 };
 
+function isUsableOnDarkMap(hex) {
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+    if (brightness > 225) return false; // too bright (white)
+    if (brightness > 35) return true;   // clearly visible
+    // Very dark colors: allow if saturated (e.g. dark blue #010066, dark green #006600)
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    return max > 60; // has a strong enough color channel to be visible
+}
+
+/** Perceptual color distance (weighted Euclidean in RGB). */
 function colorDistance(c1, c2) {
-    // Weighted Euclidean in RGB — red-weighted for perceptual similarity
     const r1 = parseInt(c1.slice(1, 3), 16), g1 = parseInt(c1.slice(3, 5), 16), b1 = parseInt(c1.slice(5, 7), 16);
     const r2 = parseInt(c2.slice(1, 3), 16), g2 = parseInt(c2.slice(3, 5), 16), b2 = parseInt(c2.slice(5, 7), 16);
     const rmean = (r1 + r2) / 2;
     return Math.sqrt((2 + rmean / 256) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (2 + (255 - rmean) / 256) * (b1 - b2) ** 2);
 }
 
-function isUsableOnDarkMap(hex) {
-    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
-    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-    return brightness > 45 && brightness < 225;
+// Minimum perceptual distance between adjacent countries
+const MIN_COLOR_DIST = 100;
+
+// Diverse fallback palette for conflict resolution
+const FALLBACK_COLORS = [
+    '#E53935', '#FB8C00', '#F9A825', '#FDD835',
+    '#66BB6A', '#2E7D32', '#00897B', '#42A5F5',
+    '#1565C0', '#8E24AA', '#AD1457', '#5C6BC0',
+    '#00ACC1', '#FF7043', '#8D6E63', '#78909C',
+];
+
+/**
+ * Pre-compute colors for ALL countries using graph coloring with perceptual distance.
+ * Prefers each country's first (dominant) flag color, falls back to later flag colors
+ * or fallback palette when neighbors are too visually similar.
+ */
+function computeAllColors() {
+    const allIds = countriesData.countries.map(c => c.id);
+    const colorMap = {};
+
+    function getNeighbors(id) {
+        const land = ADJACENCY[id] || [];
+        const vis = VISUAL_NEIGHBORS[id] || [];
+        return [...new Set([...land, ...vis])];
+    }
+
+    /** Check if a candidate color is distinct enough from all assigned neighbors. */
+    function isDistinctFromNeighbors(id, candidate) {
+        for (const n of getNeighbors(id)) {
+            if (colorMap[n] && colorDistance(candidate, colorMap[n]) < MIN_COLOR_DIST) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Find the best color for a country: flag colors first, then fallbacks. */
+    function pickBestColor(id) {
+        const flagColors = (FLAG_COLORS[id] || []).filter(isUsableOnDarkMap);
+
+        // Try flag colors in order (first = dominant)
+        for (const c of flagColors) {
+            if (isDistinctFromNeighbors(id, c)) return c;
+        }
+
+        // Try fallback palette
+        for (const c of FALLBACK_COLORS) {
+            if (isDistinctFromNeighbors(id, c)) return c;
+        }
+
+        // Last resort: return first usable flag color even if it clashes
+        return flagColors[0] || '#4FC3F7';
+    }
+
+    // Sort: most-connected countries first (greedy graph coloring)
+    const sorted = [...allIds].sort((a, b) => getNeighbors(b).length - getNeighbors(a).length);
+
+    // Pass 1: assign colors greedily
+    for (const id of sorted) {
+        colorMap[id] = pickBestColor(id);
+    }
+
+    // Pass 2-3: resolve remaining conflicts (later countries may have caused clashes)
+    for (let pass = 0; pass < 2; pass++) {
+        for (const id of allIds) {
+            if (!isDistinctFromNeighbors(id, colorMap[id])) {
+                colorMap[id] = pickBestColor(id);
+            }
+        }
+    }
+
+    return colorMap;
 }
 
-function assignColor(countryId, existingColorMap) {
-    const landNeighbors = ADJACENCY[countryId] || [];
-    const visualNeighbors = VISUAL_NEIGHBORS[countryId] || [];
-    const neighbors = [...new Set([...landNeighbors, ...visualNeighbors])];
-    const neighborColors = [];
-    for (const n of neighbors) {
-        if (existingColorMap[n]) neighborColors.push(existingColorMap[n]);
-    }
+// Pre-computed canonical color map — deterministic, independent of collection order
+const CANONICAL_COLORS = computeAllColors();
 
-    // Filter flag colors to those visible on dark map
-    const flagColors = (FLAG_COLORS[countryId] || []).filter(isUsableOnDarkMap);
-
-    // Score each candidate: higher = more distinct from all neighbors
-    const MIN_DISTANCE = 120;
-    const scoreCandidates = (candidates) => {
-        return candidates.map(c => {
-            const minDist = neighborColors.length > 0
-                ? Math.min(...neighborColors.map(nc => colorDistance(c, nc)))
-                : 999;
-            return { color: c, minDist };
-        }).sort((a, b) => b.minDist - a.minDist);
-    };
-
-    // Try flag colors — pick the one most distinct from neighbors
-    if (flagColors.length > 0) {
-        const scored = scoreCandidates(flagColors);
-        if (scored[0].minDist >= MIN_DISTANCE) return scored[0].color;
-        // Accept best flag color if it's at least somewhat distinct
-        if (scored[0].minDist >= 60) return scored[0].color;
-    }
-
-    // Fallback palette — pick most distinct
-    const fallbackScored = scoreCandidates(FALLBACK_PALETTE);
-    if (fallbackScored[0].minDist >= MIN_DISTANCE) return fallbackScored[0].color;
-    return fallbackScored[0].color;
+function assignColor(countryId) {
+    return CANONICAL_COLORS[countryId] || '#4FC3F7';
 }
 
 // Question generation
@@ -668,7 +716,7 @@ const useGameStore = create(
                 const isNew = !newInventory[countryId] || newInventory[countryId] <= 0;
                 newInventory[countryId] = (newInventory[countryId] || 0) + quantity;
                 if (isNew) {
-                    newColorMap[countryId] = assignColor(countryId, newColorMap);
+                    newColorMap[countryId] = assignColor(countryId);
                 }
                 return { inventory: newInventory, colorMap: newColorMap };
             }),
@@ -925,7 +973,7 @@ const useGameStore = create(
                 const isNew = !newInventory[recipe.countryId] || newInventory[recipe.countryId] <= 0;
                 newInventory[recipe.countryId] = (newInventory[recipe.countryId] || 0) + 1;
                 if (isNew) {
-                    newColorMap[recipe.countryId] = assignColor(recipe.countryId, newColorMap);
+                    newColorMap[recipe.countryId] = assignColor(recipe.countryId);
                 }
 
                 set({
@@ -1162,6 +1210,16 @@ const useGameStore = create(
                 // Ensure packAlgo has all fields
                 if (patch.packAlgo) {
                     patch.packAlgo = { ...DEFAULT_PACK_ALGO, ...patch.packAlgo };
+                }
+                // Rebuild colorMap from canonical colors for all collected countries
+                if (patch.inventory) {
+                    const newColorMap = {};
+                    for (const id of Object.keys(patch.inventory)) {
+                        if (patch.inventory[id] > 0) {
+                            newColorMap[id] = assignColor(id);
+                        }
+                    }
+                    patch.colorMap = newColorMap;
                 }
                 patch._firestoreReady = true;
                 set(patch);
