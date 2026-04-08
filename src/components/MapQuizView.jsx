@@ -81,20 +81,21 @@ function getCountriesForContinent(continent) {
   return base;
 }
 
-// Continental bounding boxes for filtering overseas territories [minLon, maxLon, minLat, maxLat]
+// Continental bounding boxes [minLon, maxLon, minLat, maxLat]
+// Used for BOTH filtering overseas territories AND framing the quiz projection
 const CONTINENT_BOUNDS = {
-  'Europe':        [-25, 60, 34, 72],
-  'North America': [-170, -50, 7, 84],
+  'Europe':        [-12, 45, 35, 65],
+  'North America': [-125, -58, 8, 55],
   'South America': [-82, -34, -56, 13],
   'Africa':        [-18, 52, -35, 38],
-  'Asia':          [25, 190, -11, 78],
-  'Oceania':       [110, 185, -48, 0],
+  'Asia':          [30, 145, -10, 55],
+  'Oceania':       [112, 180, -48, 0],
 };
 
 // Countries that need overseas territory filtering per continent
 const TERRITORY_FILTER_COUNTRIES = {
-  'Europe': new Set(['france', 'netherlands', 'denmark']),
-  'North America': new Set(['united_states']),
+  'Europe': new Set(['france', 'netherlands', 'denmark', 'norway', 'spain', 'portugal']),
+  'North America': new Set(['united_states', 'canada']),
   'South America': new Set(['ecuador']),
 };
 
@@ -178,28 +179,22 @@ function filterFeatureToContinent(feature, continent) {
 
 function getFeaturesForContinent(continent) {
   const countryIds = new Set(getCountriesForContinent(continent).map(c => c.id));
-  // Also include reverse-mapped IDs
   const geoIds = new Set();
   countryIds.forEach(id => {
     const geoId = COUNTRY_TO_GEOJSON[id] || id;
     geoIds.add(geoId);
     geoIds.add(id);
   });
-  const filterCountries = TERRITORY_FILTER_COUNTRIES[continent] || new Set();
-  // Also always filter Russia
-  const needsFilter = new Set([...filterCountries, 'russia']);
 
   const features = [];
   for (const f of parsedGeoJson.features) {
     const mappedId = GEOJSON_ID_MAP[f.id] || f.id;
     if (!(countryIds.has(mappedId) || geoIds.has(f.id))) continue;
 
-    if (needsFilter.has(f.id) || needsFilter.has(mappedId)) {
-      const filtered = filterFeatureToContinent(f, continent);
-      if (filtered) features.push(filtered);
-    } else {
-      features.push(f);
-    }
+    // Filter ALL MultiPolygon features to continental bounds
+    // This removes overseas territories, far-flung islands, etc.
+    const filtered = filterFeatureToContinent(f, continent);
+    if (filtered) features.push(filtered);
   }
   return features;
 }
@@ -347,15 +342,23 @@ function MapGame({ continent, onFinish, onBack }) {
     }
   }, [timeLeft, gameOver]);
 
-  // D3 projection
+  // D3 projection — fit to continental bounds for consistent framing
   const { projection, pathGen, width, height } = useMemo(() => {
-    const w = 600, h = 500;
-    const collection = { type: 'FeatureCollection', features: continentFeatures };
-    const proj = d3.geoMercator().fitSize([w - 40, h - 40], collection);
+    const w = 800, h = 500;
+    const bounds = CONTINENT_BOUNDS[continent];
+    const [minLon, maxLon, minLat, maxLat] = bounds;
+    const bbox = {
+      type: 'Feature',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [[[minLon, minLat], [maxLon, minLat], [maxLon, maxLat], [minLon, maxLat], [minLon, minLat]]]
+      }
+    };
+    const proj = d3.geoNaturalEarth1().fitSize([w - 20, h - 20], bbox);
     const [tx, ty] = proj.translate();
-    proj.translate([tx + 20, ty + 20]);
+    proj.translate([tx + 10, ty + 10]);
     return { projection: proj, pathGen: d3.geoPath(proj), width: w, height: h };
-  }, [continentFeatures]);
+  }, [continent]);
 
   const handleClick = useCallback((e) => {
     if (gameOver || !currentCountry || feedback) return;
