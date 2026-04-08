@@ -1336,7 +1336,7 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  max-width: 640px;
+  max-width: 960px;
   width: 100%;
 }
 .map-quiz-prompt {
@@ -1361,7 +1361,7 @@ body {
 .map-quiz-feedback.wrong { color: var(--danger); background: rgba(239, 68, 68, 0.1); }
 .map-quiz-svg {
   width: 100%;
-  height: auto;
+  max-height: 65vh;
   background: #0d1520;
   display: block;
 }

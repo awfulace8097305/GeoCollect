@@ -26,7 +26,7 @@ const EXCLUDED_SMALL_COUNTRIES = new Set([
   'palau', 'nauru', 'tuvalu',
   'mauritius', 'comoros', 'seychelles', 'maldives',
   'andorra', 'monaco', 'san_marino', 'vatican_city', 'liechtenstein', 'malta',
-  'bahrain', 'singapore',
+  'bahrain', 'singapore', 'trinidad_and_tobago',
   'cape_verde', 'sao_tome_and_principe',
 ]);
 
@@ -44,7 +44,7 @@ const REGION_TO_CONTINENT = {
 
 const CONTINENTS = [
   { id: 'Africa', icon: '🌍', count: 49 },
-  { id: 'Europe', icon: '🏰', count: 39 },
+  { id: 'Europe', icon: '🏰', count: 37 },
   { id: 'Asia', icon: '⛩️', count: 46 },
   { id: 'North America', icon: '🗽', count: 16 },
   { id: 'South America', icon: '🌎', count: 12 },
@@ -53,13 +53,13 @@ const CONTINENTS = [
 
 // Time per continent (seconds)
 const TIME_PER_CONTINENT = {
-  'Africa': 270, 'Europe': 225, 'Asia': 250,
+  'Africa': 270, 'Europe': 215, 'Asia': 250,
   'North America': 120, 'South America': 90, 'Oceania': 90,
 };
 
-// Russia appears in BOTH Europe and Asia with filtered polygons
+// Russia appears in Asia only (its European part distorts the Europe quiz map)
+// Georgia, Armenia, Azerbaijan are in Asia via "Russia & Caucasus" region
 const EXTRA_CONTINENT_COUNTRIES = {
-  'Europe': new Set(['russia']),
   'Asia': new Set(['russia']),
 };
 
@@ -81,100 +81,21 @@ function getCountriesForContinent(continent) {
   return base;
 }
 
-// Continental bounding boxes [minLon, maxLon, minLat, maxLat]
-// Used for BOTH filtering overseas territories AND framing the quiz projection
-const CONTINENT_BOUNDS = {
-  'Europe':        [-12, 45, 35, 65],
-  'North America': [-125, -58, 8, 55],
-  'South America': [-82, -34, -56, 13],
-  'Africa':        [-18, 52, -35, 38],
-  'Asia':          [30, 145, -10, 55],
-  'Oceania':       [112, 180, -48, 0],
-};
+/** Helper: average longitude of a polygon ring */
+function avgLon(ring) {
+  return ring.reduce((s, p) => s + p[0], 0) / ring.length;
+}
+function avgLat(ring) {
+  return ring.reduce((s, p) => s + p[1], 0) / ring.length;
+}
 
-// Countries that need overseas territory filtering per continent
-const TERRITORY_FILTER_COUNTRIES = {
-  'Europe': new Set(['france', 'netherlands', 'denmark', 'norway', 'spain', 'portugal']),
-  'North America': new Set(['united_states', 'canada']),
-  'South America': new Set(['ecuador']),
-};
-
-/** Filter a MultiPolygon feature to only include polygons within continental bounds */
-function filterFeatureToContinent(feature, continent) {
-  const bounds = CONTINENT_BOUNDS[continent];
-  if (!bounds) return feature;
-  const [minLon, maxLon, minLat, maxLat] = bounds;
+/** Filter a feature's polygons — only applied to specific countries that need it */
+function filterPolygons(feature, keepFn) {
   const geom = feature.geometry;
-
-  // Special handling for Russia
-  if (feature.id === 'russia') {
-    if (continent === 'Europe') {
-      // Keep polygons whose centroid is west of 60E
-      const filtered = geom.coordinates.filter(poly => {
-        const lons = poly[0].map(c => c[0]);
-        const avg = lons.reduce((a, b) => a + b, 0) / lons.length;
-        return avg < 60 && avg > -30; // exclude far-east wrapping polygons
-      });
-      if (filtered.length === 0) return null;
-      return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
-    }
-    if (continent === 'Asia') {
-      // Keep polygons whose centroid is east of 40E (includes far-east at >180)
-      const filtered = geom.coordinates.filter(poly => {
-        const lons = poly[0].map(c => c[0]);
-        const avg = lons.reduce((a, b) => a + b, 0) / lons.length;
-        return avg >= 40; // works for both regular (40-180) and normalized (>180) longitudes
-      });
-      if (filtered.length === 0) return null;
-      return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
-    }
-    return feature;
-  }
-
-  // Special handling for Denmark in Europe — exclude Greenland (lon < 0)
-  if (feature.id === 'denmark' && continent === 'Europe') {
-    if (geom.type === 'MultiPolygon') {
-      const filtered = geom.coordinates.filter(poly => {
-        const lons = poly[0].map(c => c[0]);
-        const avgLon = lons.reduce((a, b) => a + b, 0) / lons.length;
-        return avgLon > 0; // Denmark proper is ~8-15E, Greenland is negative
-      });
-      if (filtered.length === 0) return null;
-      return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
-    }
-    return feature;
-  }
-
-  // Special handling for US in North America — exclude Hawaii (tropical Pacific)
-  if (feature.id === 'united_states' && continent === 'North America') {
-    if (geom.type === 'MultiPolygon') {
-      const filtered = geom.coordinates.filter(poly => {
-        const lons = poly[0].map(c => c[0]);
-        const lats = poly[0].map(c => c[1]);
-        const avgLon = lons.reduce((a, b) => a + b, 0) / lons.length;
-        const avgLat = lats.reduce((a, b) => a + b, 0) / lats.length;
-        // Exclude Hawaii: far west AND tropical latitude
-        return !(avgLon < -150 && avgLat < 30);
-      });
-      if (filtered.length === 0) return null;
-      return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
-    }
-    return feature;
-  }
-
-  // General overseas territory filter
-  if (geom.type === 'MultiPolygon') {
-    const filtered = geom.coordinates.filter(poly => {
-      const lons = poly[0].map(c => c[0]);
-      const lats = poly[0].map(c => c[1]);
-      const avgLon = lons.reduce((a, b) => a + b, 0) / lons.length;
-      const avgLat = lats.reduce((a, b) => a + b, 0) / lats.length;
-      return avgLon >= minLon && avgLon <= maxLon && avgLat >= minLat && avgLat <= maxLat;
-    });
-    if (filtered.length === 0) return null;
-    return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
-  }
-  return feature;
+  if (geom.type !== 'MultiPolygon') return feature;
+  const filtered = geom.coordinates.filter(poly => keepFn(poly[0]));
+  if (filtered.length === 0) return null;
+  return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
 }
 
 function getFeaturesForContinent(continent) {
@@ -191,10 +112,50 @@ function getFeaturesForContinent(continent) {
     const mappedId = GEOJSON_ID_MAP[f.id] || f.id;
     if (!(countryIds.has(mappedId) || geoIds.has(f.id))) continue;
 
-    // Filter ALL MultiPolygon features to continental bounds
-    // This removes overseas territories, far-flung islands, etc.
-    const filtered = filterFeatureToContinent(f, continent);
-    if (filtered) features.push(filtered);
+    let feat = f;
+
+    // --- Per-country polygon filters (only where needed) ---
+    if (f.id === 'russia' && continent === 'Europe') {
+      // Russia in Europe: keep mainland west of Urals (~60E), exclude tiny Arctic islands > 50E
+      feat = filterPolygons(f, ring => {
+        const al = avgLon(ring);
+        return al > -30 && al < 60;
+      });
+    } else if (f.id === 'russia' && continent === 'Asia') {
+      // Russia in Asia: keep everything east of ~40E
+      feat = filterPolygons(f, ring => avgLon(ring) >= 40);
+    } else if (f.id === 'denmark') {
+      // Denmark: exclude Greenland (avg lon < -10)
+      feat = filterPolygons(f, ring => avgLon(ring) > -10);
+    } else if (f.id === 'france' && continent === 'Europe') {
+      // France: keep only mainland (roughly -5 to 10E, 42-51N)
+      feat = filterPolygons(f, ring => {
+        const al = avgLon(ring), at = avgLat(ring);
+        return al > -6 && al < 12 && at > 40 && at < 52;
+      });
+    } else if (f.id === 'netherlands' && continent === 'Europe') {
+      // Netherlands: exclude Caribbean islands
+      feat = filterPolygons(f, ring => avgLon(ring) > -1);
+    } else if (f.id === 'spain' && continent === 'Europe') {
+      // Spain: exclude Canary Islands (far south-west)
+      feat = filterPolygons(f, ring => avgLat(ring) > 35);
+    } else if (f.id === 'united_states' && continent === 'North America') {
+      // US: exclude Hawaii and far Aleutian islands (lon < -175)
+      feat = filterPolygons(f, ring => {
+        const al = avgLon(ring), at = avgLat(ring);
+        if (al < -175) return false; // far Aleutians
+        if (al < -150 && at < 30) return false; // Hawaii
+        return true;
+      });
+    } else if (f.id === 'ecuador' && continent === 'South America') {
+      // Ecuador: exclude Galapagos (lon < -85)
+      feat = filterPolygons(f, ring => avgLon(ring) > -85);
+    } else if (f.id === 'norway' && continent === 'Europe') {
+      // Norway: exclude Svalbard (lat > 74) and Jan Mayen
+      feat = filterPolygons(f, ring => avgLat(ring) < 73);
+    }
+
+    if (feat) features.push(feat);
   }
   return features;
 }
@@ -342,33 +303,48 @@ function MapGame({ continent, onFinish, onBack }) {
     }
   }, [timeLeft, gameOver]);
 
-  // D3 projection — fit to continental bounds for consistent framing
+  // D3 projection — fit to features, using fitWidth so map fills horizontally
   const { projection, pathGen, width, height } = useMemo(() => {
-    const w = 800, h = 500;
-    const bounds = CONTINENT_BOUNDS[continent];
-    const [minLon, maxLon, minLat, maxLat] = bounds;
-    const bbox = {
-      type: 'Feature',
-      geometry: {
-        type: 'Polygon',
-        coordinates: [[[minLon, minLat], [maxLon, minLat], [maxLon, maxLat], [minLon, maxLat], [minLon, minLat]]]
-      }
-    };
-    const proj = d3.geoNaturalEarth1().fitSize([w - 20, h - 20], bbox);
-    const [tx, ty] = proj.translate();
-    proj.translate([tx + 10, ty + 10]);
-    return { projection: proj, pathGen: d3.geoPath(proj), width: w, height: h };
-  }, [continent]);
+    const w = 900;
+    const collection = { type: 'FeatureCollection', features: continentFeatures };
+    // First fitWidth, then measure the actual height needed
+    const proj = d3.geoNaturalEarth1().fitWidth(w - 20, collection);
+    const pathTemp = d3.geoPath(proj);
+    const bounds = pathTemp.bounds(collection);
+    const actualH = Math.ceil(bounds[1][1] - bounds[0][1]) + 20;
+    const h = Math.max(300, Math.min(600, actualH));
+    // Re-fit to final size
+    const finalProj = d3.geoNaturalEarth1().fitSize([w - 20, h - 20], collection);
+    const [tx, ty] = finalProj.translate();
+    finalProj.translate([tx + 10, ty + 10]);
+    return { projection: finalProj, pathGen: d3.geoPath(finalProj), width: w, height: h };
+  }, [continentFeatures]);
 
   const handleClick = useCallback((e) => {
     if (gameOver || !currentCountry || feedback) return;
 
     const svg = svgRef.current;
     const rect = svg.getBoundingClientRect();
-    const scaleX = width / rect.width;
-    const scaleY = height / rect.height;
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
+    // Account for SVG preserveAspectRatio (xMidYMid meet) — the content
+    // is uniformly scaled and centered within the SVG element
+    const svgAspect = width / height;
+    const elemAspect = rect.width / rect.height;
+    let renderW, renderH, offsetX, offsetY;
+    if (elemAspect > svgAspect) {
+      // Element is wider than viewBox — content is centered horizontally
+      renderH = rect.height;
+      renderW = rect.height * svgAspect;
+      offsetX = (rect.width - renderW) / 2;
+      offsetY = 0;
+    } else {
+      // Element is taller than viewBox — content is centered vertically
+      renderW = rect.width;
+      renderH = rect.width / svgAspect;
+      offsetX = 0;
+      offsetY = (rect.height - renderH) / 2;
+    }
+    const x = ((e.clientX - rect.left - offsetX) / renderW) * width;
+    const y = ((e.clientY - rect.top - offsetY) / renderH) * height;
 
     const coords = projection.invert([x, y]);
     if (!coords) return;
