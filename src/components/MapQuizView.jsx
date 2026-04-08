@@ -87,8 +87,8 @@ const CONTINENT_BOUNDS = {
   'North America': [-170, -50, 7, 84],
   'South America': [-82, -34, -56, 13],
   'Africa':        [-18, 52, -35, 38],
-  'Asia':          [25, 180, -11, 78],
-  'Oceania':       [110, 180, -48, 0],
+  'Asia':          [25, 190, -11, 78],
+  'Oceania':       [110, 185, -48, 0],
 };
 
 // Countries that need overseas territory filtering per continent
@@ -118,11 +118,11 @@ function filterFeatureToContinent(feature, continent) {
       return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
     }
     if (continent === 'Asia') {
-      // Keep polygons whose centroid is east of 40E (include overlap zone)
+      // Keep polygons whose centroid is east of 40E (includes far-east at >180)
       const filtered = geom.coordinates.filter(poly => {
         const lons = poly[0].map(c => c[0]);
         const avg = lons.reduce((a, b) => a + b, 0) / lons.length;
-        return avg >= 40;
+        return avg >= 40; // works for both regular (40-180) and normalized (>180) longitudes
       });
       if (filtered.length === 0) return null;
       return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };

@@ -371,7 +371,9 @@ export default function WorldMap() {
 
         svg.selectAll('*').remove();
 
-        const projection = d3.geoNaturalEarth1().fitSize([width, height], parsedGeoJson);
+        const projection = d3.geoNaturalEarth1()
+            .rotate([-11, 0])  // Center at 11°E — antimeridian cut at 169°W (empty Pacific)
+            .fitSize([width, height], parsedGeoJson);
         projectionRef.current = projection;
 
         const path = d3.geoPath().projection(projection);
