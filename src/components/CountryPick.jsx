@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import useGameStore, { countriesData, EXCHANGE_EXCLUSIVE_IDS } from '../store/gameStore';
 
 export default function CountryPick({ options, onClose, title }) {
@@ -24,6 +24,14 @@ export default function CountryPick({ options, onClose, title }) {
     setPicked(country);
     addToInventory(country.id, 1);
   };
+
+  useEffect(() => {
+    if (!picked) return undefined;
+    const timer = setTimeout(() => {
+      onClose?.();
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [picked, onClose]);
 
   if (!revealed) {
     return (
@@ -66,9 +74,6 @@ export default function CountryPick({ options, onClose, title }) {
             <div className="pick-result-text">
               {picked.flag} {picked.name} added to your collection!
             </div>
-            <button className="pack-btn" onClick={onClose} style={{ marginTop: '16px' }}>
-              Continue
-            </button>
           </div>
         )}
       </div>

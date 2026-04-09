@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Toaster } from 'react-hot-toast';
 import useGameStore from './store/gameStore';
 import { useAuth } from './AuthContext';
@@ -9,12 +9,16 @@ import ShopView from './components/ShopView';
 import QuizView from './components/QuizView';
 import InventoryView from './components/InventoryView';
 import AuthView from './components/AuthView';
+import PackOpening from './components/PackOpening';
+import CountryPick from './components/CountryPick';
 
 function App() {
   const { user, logout } = useAuth();
   const { coins, exchangeTokens, currentView, setView, clearData, pendingLevelRewards, clearLevelRewards, setUid, loadFromFirestore } = useGameStore();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [rewardQueue, setRewardQueue] = useState([]);
+  const nextRewardIdRef = useRef(1);
 
   // Load user data from Firestore when auth state resolves
   useEffect(() => {
@@ -46,6 +50,31 @@ function App() {
 
   const handlePlayClick = () => {
     setView('quiz');
+  };
+
+  const closeActiveReward = () => {
+    setRewardQueue(prev => prev.slice(1));
+  };
+
+  const queueLevelRewardUi = (reward) => {
+    if (!reward) return null;
+    const rewardId = nextRewardIdRef.current++;
+    if (reward.type === 'countryPack') {
+      const result = useGameStore.getState().openPack('general', { free: true });
+      return result ? { id: rewardId, kind: 'pack', result, packName: `Level ${reward.level} Pack` } : null;
+    }
+    if (reward.type === 'countryPick') {
+      return { id: rewardId, kind: 'pick', title: `Level ${reward.level} Country Pick` };
+    }
+    return null;
+  };
+
+  const collectLevelRewards = () => {
+    const queued = bonusRewards.map(queueLevelRewardUi).filter(Boolean);
+    if (queued.length > 0) {
+      setRewardQueue(prev => [...prev, ...queued]);
+    }
+    clearLevelRewards();
   };
 
   const handleClearData = async () => {
@@ -88,6 +117,7 @@ function App() {
   const showLevelUp = levelRewards.length > 0;
   const highestLevel = showLevelUp ? Math.max(...levelRewards.filter(r => r.type === 'levelUp').map(r => r.level)) : 0;
   const bonusRewards = levelRewards.filter(r => r.type !== 'levelUp');
+  const activeReward = rewardQueue[0] || null;
 
   return (
     <>
@@ -169,7 +199,7 @@ function App() {
 
       {/* Level-up notification */}
       {showLevelUp && (
-        <div className="modal-overlay" onClick={clearLevelRewards}>
+        <div className="modal-overlay" onClick={collectLevelRewards}>
           <div className="levelup-modal" onClick={e => e.stopPropagation()}>
             <div className="levelup-glow" />
             <div className="levelup-icon">⭐</div>
@@ -186,11 +216,33 @@ function App() {
                 ))}
               </div>
             )}
-            <button className="btn-primary" onClick={clearLevelRewards} style={{ marginTop: '20px' }}>
+            <button
+              className="btn-primary"
+              onClick={collectLevelRewards}
+              style={{ marginTop: '20px' }}
+            >
               Continue
             </button>
           </div>
         </div>
+      )}
+
+      {activeReward?.kind === 'pack' && (
+        <PackOpening
+          key={activeReward.id}
+          result={activeReward.result}
+          packName={activeReward.packName}
+          onClose={closeActiveReward}
+        />
+      )}
+
+      {activeReward?.kind === 'pick' && (
+        <CountryPick
+          key={activeReward.id}
+          options={activeReward.options}
+          title={activeReward.title}
+          onClose={closeActiveReward}
+        />
       )}
 
       {/* Clear data confirmation modal */}

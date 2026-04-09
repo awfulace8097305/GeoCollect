@@ -832,10 +832,12 @@ const useGameStore = create(
             },
 
             // --- Paid packs with algorithm ---
-            openPack: (region) => {
+            openPack: (region, options = {}) => {
                 const state = get();
-                if (state.coins < PACK_COST) return null;
+                const free = options.free === true;
+                if (!free && state.coins < PACK_COST) return null;
                 const admin = get().isAdmin();
+                const coinCost = free ? 0 : PACK_COST;
 
                 const algo = { ...state.packAlgo };
                 const now = Date.now();
@@ -889,7 +891,7 @@ const useGameStore = create(
                     const country = pool[Math.floor(Math.random() * pool.length)];
                     const isDuplicate = (state.inventory[country.id] || 0) > 0;
                     result = { type: 'country', countryId: country.id, name: country.name, flag: country.flag, isDuplicate };
-                    set({ coins: state.coins - PACK_COST });
+                    set({ coins: state.coins - coinCost });
                     get().addToInventory(country.id);
                     algo.packsSinceCountry = 0; // reset pity counter
                 } else {
@@ -902,22 +904,22 @@ const useGameStore = create(
                         if (roll < 35) {
                             const amount = Math.floor(Math.random() * 6) + 8; // 8-13 tokens
                             result = { type: 'exchangeTokens', amount };
-                            set({ coins: state.coins - PACK_COST, exchangeTokens: state.exchangeTokens + amount });
+                            set({ coins: state.coins - coinCost, exchangeTokens: state.exchangeTokens + amount });
                         } else if (roll < 60) {
                             const types = ['fiftyFifty', 'regionReveal', 'timeFreeze', 'skip'];
                             const wcType = types[Math.floor(Math.random() * types.length)];
                             result = { type: 'wildcard', wildcard: wcType };
                             const newWildcards = { ...state.wildcards };
                             newWildcards[wcType] = (newWildcards[wcType] || 0) + 1;
-                            set({ coins: state.coins - PACK_COST, wildcards: newWildcards });
+                            set({ coins: state.coins - coinCost, wildcards: newWildcards });
                         } else if (roll < 80) {
                             const amount = Math.floor(Math.random() * 101) + 100; // 100-200 credits
                             result = { type: 'geopassCredits', amount };
-                            set({ coins: state.coins - PACK_COST, geopassCredits: state.geopassCredits + amount });
+                            set({ coins: state.coins - coinCost, geopassCredits: state.geopassCredits + amount });
                         } else {
                             const amount = Math.floor(Math.random() * 151) + 150; // 150-300 LP
                             result = { type: 'levelPoints', amount };
-                            set({ coins: state.coins - PACK_COST });
+                            set({ coins: state.coins - coinCost });
                             get().addLevelPoints(amount);
                         }
                     } else {
@@ -926,19 +928,19 @@ const useGameStore = create(
                         if (roll < 45) {
                             const amount = Math.floor(Math.random() * 21) + 10; // 10-30 coins
                             result = { type: 'coins', amount };
-                            set({ coins: state.coins - PACK_COST + amount });
+                            set({ coins: state.coins - coinCost + amount });
                         } else if (roll < 70) {
                             const amount = Math.floor(Math.random() * 4) + 2; // 2-5 tokens
                             result = { type: 'exchangeTokens', amount };
-                            set({ coins: state.coins - PACK_COST, exchangeTokens: state.exchangeTokens + amount });
+                            set({ coins: state.coins - coinCost, exchangeTokens: state.exchangeTokens + amount });
                         } else if (roll < 88) {
                             const amount = Math.floor(Math.random() * 31) + 30; // 30-60 credits
                             result = { type: 'geopassCredits', amount };
-                            set({ coins: state.coins - PACK_COST, geopassCredits: state.geopassCredits + amount });
+                            set({ coins: state.coins - coinCost, geopassCredits: state.geopassCredits + amount });
                         } else {
                             const amount = Math.floor(Math.random() * 61) + 50; // 50-110 LP
                             result = { type: 'levelPoints', amount };
-                            set({ coins: state.coins - PACK_COST });
+                            set({ coins: state.coins - coinCost });
                             get().addLevelPoints(amount);
                         }
                     }

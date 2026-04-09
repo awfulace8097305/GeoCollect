@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import * as d3 from 'd3';
+import { bboxClip, flatten, union } from '@turf/turf';
 import useGameStore, { countriesData } from '../store/gameStore';
 import worldGeoJson from '../data/world.geojson?raw';
 
@@ -51,16 +52,37 @@ const CONTINENTS = [
   { id: 'Oceania', icon: '🏝️', count: 6 },
 ];
 
+const MAP_DIFFICULTIES = [
+  { id: 'easy', label: 'Easy', timeMultiplier: 1, rewardMultiplier: 0.75, color: '#22c55e' },
+  { id: 'normal', label: 'Normal', timeMultiplier: 0.8, rewardMultiplier: 1, color: '#eab308' },
+  { id: 'hard', label: 'Hard', timeMultiplier: 0.65, rewardMultiplier: 1.35, color: '#ef4444' },
+];
+
 // Time per continent (seconds)
 const TIME_PER_CONTINENT = {
   'Africa': 270, 'Europe': 215, 'Asia': 250,
   'North America': 120, 'South America': 90, 'Oceania': 90,
 };
 
-// Russia appears in Asia only (its European part distorts the Europe quiz map)
-// Georgia, Armenia, Azerbaijan are in Asia via "Russia & Caucasus" region
+const BASE_REWARDS_BY_CONTINENT = {
+  'Africa': { coins: 160, lp: 900, credits: 450 },
+  'Europe': { coins: 130, lp: 750, credits: 380 },
+  'Asia': { coins: 170, lp: 1000, credits: 500 },
+  'North America': { coins: 90, lp: 500, credits: 250 },
+  'South America': { coins: 75, lp: 420, credits: 210 },
+  'Oceania': { coins: 60, lp: 320, credits: 160 },
+};
+
 const EXTRA_CONTINENT_COUNTRIES = {
+  'Europe': new Set(['russia']),
   'Asia': new Set(['russia']),
+};
+
+// Re-center antimeridian-heavy continents so island chains stay together
+const CONTINENT_ROTATION = {
+  'North America': [140, 0],
+  'Asia': [-105, 0],
+  'Oceania': [-180, 0],
 };
 
 function getCountriesForContinent(continent) {
@@ -89,6 +111,16 @@ function avgLat(ring) {
   return ring.reduce((s, p) => s + p[1], 0) / ring.length;
 }
 
+function lonSpan(ring) {
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  for (const [lon] of ring) {
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+  }
+  return maxLon - minLon;
+}
+
 /** Filter a feature's polygons — only applied to specific countries that need it */
 function filterPolygons(feature, keepFn) {
   const geom = feature.geometry;
@@ -96,6 +128,68 @@ function filterPolygons(feature, keepFn) {
   const filtered = geom.coordinates.filter(poly => keepFn(poly[0]));
   if (filtered.length === 0) return null;
   return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
+}
+
+function clipFeatureToBBox(feature, bbox) {
+  const clipped = bboxClip(feature, bbox);
+  const coords = clipped?.geometry?.coordinates;
+  if (!coords || coords.length === 0) return null;
+  if (clipped.geometry.type === 'MultiPolygon' && coords.every(poly => poly.length === 0)) return null;
+  return {
+    ...clipped,
+    id: feature.id,
+    properties: feature.properties,
+  };
+}
+
+function mapCoordsDeep(coords, mapper) {
+  if (typeof coords[0] === 'number') {
+    return mapper(coords);
+  }
+  return coords.map((entry) => mapCoordsDeep(entry, mapper));
+}
+
+function normalizeFeatureLongitudes(feature) {
+  return {
+    ...feature,
+    geometry: {
+      ...feature.geometry,
+      coordinates: mapCoordsDeep(feature.geometry.coordinates, ([lon, lat]) => [lon < 0 ? lon + 360 : lon, lat]),
+    },
+  };
+}
+
+function denormalizeFeatureLongitudes(feature) {
+  return {
+    ...feature,
+    geometry: {
+      ...feature.geometry,
+      coordinates: mapCoordsDeep(feature.geometry.coordinates, ([lon, lat]) => [lon > 180 ? lon - 360 : lon, lat]),
+    },
+  };
+}
+
+function mergeFeaturePolygons(feature) {
+  try {
+    const merged = union(flatten(feature));
+    return merged ? { ...merged, id: feature.id, properties: feature.properties } : feature;
+  } catch {
+    return feature;
+  }
+}
+
+function getMapModeConfig(continent, difficulty) {
+  const baseTime = TIME_PER_CONTINENT[continent] || 120;
+  const baseRewards = BASE_REWARDS_BY_CONTINENT[continent] || { coins: 100, lp: 600, credits: 300 };
+  const diff = MAP_DIFFICULTIES.find(d => d.id === difficulty) || MAP_DIFFICULTIES[1];
+  return {
+    seconds: Math.max(30, Math.round(baseTime * diff.timeMultiplier)),
+    rewards: {
+      coins: Math.round(baseRewards.coins * diff.rewardMultiplier),
+      lp: Math.round(baseRewards.lp * diff.rewardMultiplier),
+      credits: Math.round(baseRewards.credits * diff.rewardMultiplier),
+    },
+  };
 }
 
 function getFeaturesForContinent(continent) {
@@ -116,14 +210,15 @@ function getFeaturesForContinent(continent) {
 
     // --- Per-country polygon filters (only where needed) ---
     if (f.id === 'russia' && continent === 'Europe') {
-      // Russia in Europe: keep mainland west of Urals (~60E), exclude tiny Arctic islands > 50E
-      feat = filterPolygons(f, ring => {
-        const al = avgLon(ring);
-        return al > -30 && al < 60;
-      });
+      // Russia in Europe: clip normalized mainland west of the Urals so it stays in Europe only
+      const normalized = normalizeFeatureLongitudes(f);
+      const clipped = clipFeatureToBBox(normalized, [0, 41, 60, 90]);
+      feat = clipped ? denormalizeFeatureLongitudes(clipped) : null;
     } else if (f.id === 'russia' && continent === 'Asia') {
-      // Russia in Asia: keep everything east of ~40E
-      feat = filterPolygons(f, ring => avgLon(ring) >= 40);
+      // Russia in Asia: clip normalized mainland east of the Urals and keep it out of Europe
+      const normalized = normalizeFeatureLongitudes(f);
+      const clipped = clipFeatureToBBox(normalized, [60, 35, 190, 90]);
+      feat = clipped ? denormalizeFeatureLongitudes(clipped) : null;
     } else if (f.id === 'denmark') {
       // Denmark: exclude Greenland (avg lon < -10)
       feat = filterPolygons(f, ring => avgLon(ring) > -10);
@@ -139,20 +234,40 @@ function getFeaturesForContinent(continent) {
     } else if (f.id === 'spain' && continent === 'Europe') {
       // Spain: exclude Canary Islands (far south-west)
       feat = filterPolygons(f, ring => avgLat(ring) > 35);
+    } else if (f.id === 'united_kingdom' && continent === 'Europe') {
+      // UK: keep the British Isles, not South Atlantic territories
+      feat = filterPolygons(f, ring => avgLat(ring) > 48 && avgLon(ring) > -15);
     } else if (f.id === 'united_states' && continent === 'North America') {
-      // US: exclude Hawaii and far Aleutian islands (lon < -175)
+      // US: exclude Hawaii and the long Aleutian tail that stretches the map to the edge
       feat = filterPolygons(f, ring => {
         const al = avgLon(ring), at = avgLat(ring);
-        if (al < -175) return false; // far Aleutians
+        if (al < -170) return false; // far Aleutians
+        if (al > 160) return false; // antimeridian-wrapped Aleutian duplicates
+        if (lonSpan(ring) >= 180) return false; // wrapped polygons
         if (al < -150 && at < 30) return false; // Hawaii
         return true;
       });
+    } else if (f.id === 'canada' && continent === 'North America') {
+      // Canada: drop far-west Arctic islands that pull the fitted map leftward
+      feat = filterPolygons(f, ring => avgLon(ring) > -150);
     } else if (f.id === 'ecuador' && continent === 'South America') {
       // Ecuador: exclude Galapagos (lon < -85)
       feat = filterPolygons(f, ring => avgLon(ring) > -85);
     } else if (f.id === 'norway' && continent === 'Europe') {
-      // Norway: exclude Svalbard (lat > 74) and Jan Mayen
-      feat = filterPolygons(f, ring => avgLat(ring) < 73);
+      // Norway: exclude Svalbard/Jan Mayen and the far-south Bouvet outlier
+      feat = filterPolygons(f, ring => {
+        const at = avgLat(ring);
+        return at > 55 && at < 73;
+      });
+    } else if (f.id === 'australia' && continent === 'Oceania') {
+      // Australia: exclude far-south Heard/McDonald outliers
+      feat = filterPolygons(f, ring => avgLat(ring) > -50);
+    } else if (f.id === 'fiji' && continent === 'Oceania') {
+      // Fiji: drop antimeridian-wrapped slivers that explode the fitted bounds
+      feat = filterPolygons(f, ring => lonSpan(ring) < 180);
+    } else if (f.id === 'new_zealand' && continent === 'Oceania') {
+      // New Zealand: keep the main islands and nearby southern islands, not Tokelau-type outliers
+      feat = filterPolygons(f, ring => avgLat(ring) < -25 && lonSpan(ring) < 180);
     }
 
     if (feat) features.push(feat);
@@ -163,6 +278,8 @@ function getFeaturesForContinent(continent) {
 
 export default function MapQuizView({ onBack }) {
   const [continent, setContinent] = useState(null);
+  const [difficultyChoice, setDifficultyChoice] = useState(null);
+  const [difficulty, setDifficulty] = useState(null);
   const [gameState, setGameState] = useState(null);
 
   if (!continent) {
@@ -177,7 +294,10 @@ export default function MapQuizView({ onBack }) {
                 <button
                   key={c.id}
                   className="quiz-select-btn"
-                  onClick={() => setContinent(c.id)}
+                  onClick={() => {
+                    setContinent(c.id);
+                    setDifficultyChoice(null);
+                  }}
                   style={{ minWidth: '140px' }}
                 >
                   {c.icon} {c.id} ({c.count})
@@ -193,11 +313,62 @@ export default function MapQuizView({ onBack }) {
     );
   }
 
+  if (!difficulty) {
+    const selectedContinent = continent;
+    return (
+      <div className="quiz-view">
+        <div className="quiz-card quiz-select-screen">
+          <div className="quiz-country-flag">🎯</div>
+          <div className="quiz-question">{selectedContinent} Difficulty</div>
+          <div className="quiz-select-group">
+            <div className="quiz-select-label">Time Pressure</div>
+            <div className="quiz-select-options">
+              {MAP_DIFFICULTIES.map(d => {
+                const cfg = getMapModeConfig(selectedContinent, d.id);
+                return (
+                  <button
+                    key={d.id}
+                    className={`quiz-select-btn ${difficultyChoice === d.id ? 'selected' : ''}`}
+                    onClick={() => setDifficultyChoice(d.id)}
+                    style={{ minWidth: '170px' }}
+                  >
+                    {d.label} • {cfg.seconds}s
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {difficultyChoice && (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '8px' }}>
+              Win reward: 🪙 {getMapModeConfig(selectedContinent, difficultyChoice).rewards.coins}
+              {' '}• ⭐ {getMapModeConfig(selectedContinent, difficultyChoice).rewards.lp}
+              {' '}• 🎫 {getMapModeConfig(selectedContinent, difficultyChoice).rewards.credits}
+            </p>
+          )}
+          <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
+            <button className="btn-secondary" onClick={() => { setContinent(null); setDifficultyChoice(null); }}>
+              ← Back
+            </button>
+            <button
+              className="btn-primary"
+              onClick={() => difficultyChoice && setDifficulty(difficultyChoice)}
+              disabled={!difficultyChoice}
+              style={{ flex: 1 }}
+            >
+              Start Challenge
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!gameState) {
     return <MapGame
       continent={continent}
+      difficulty={difficulty}
       onFinish={(result) => setGameState(result)}
-      onBack={() => setContinent(null)}
+      onBack={() => setDifficulty(null)}
     />;
   }
 
@@ -220,16 +391,19 @@ export default function MapQuizView({ onBack }) {
         </div>
         {won && (
           <div className="game-over-rewards">
-            <div className="reward-badge coins">🪙 +350</div>
-            <div className="reward-badge lp">⭐ +2000 LP</div>
-            <div className="reward-badge credits">🎫 +1000 Credits</div>
+            <div className="reward-badge coins">🪙 +{gameState.earnedCoins}</div>
+            <div className="reward-badge lp">⭐ +{gameState.earnedLP}</div>
+            <div className="reward-badge credits">🎫 +{gameState.earnedCredits}</div>
           </div>
         )}
         <div className="game-over-btns">
           <button className="btn-primary" onClick={() => { setGameState(null); }}>
             Play Again
           </button>
-          <button className="btn-secondary" onClick={() => { setGameState(null); setContinent(null); }}>
+          <button className="btn-secondary" onClick={() => { setGameState(null); setDifficulty(null); setDifficultyChoice(null); }}>
+            Pick Difficulty
+          </button>
+          <button className="btn-secondary" onClick={() => { setGameState(null); setDifficulty(null); setDifficultyChoice(null); setContinent(null); }}>
             Pick Continent
           </button>
           <button className="btn-secondary" onClick={onBack}>
@@ -241,7 +415,7 @@ export default function MapQuizView({ onBack }) {
   );
 }
 
-function MapGame({ continent, onFinish, onBack }) {
+function MapGame({ continent, difficulty, onFinish, onBack }) {
   const store = useGameStore();
   const svgRef = useRef(null);
   const [queue, setQueue] = useState([]);
@@ -249,7 +423,8 @@ function MapGame({ continent, onFinish, onBack }) {
   const [placed, setPlaced] = useState(new Set());
   const [strikes, setStrikes] = useState(0);
   const [feedback, setFeedback] = useState(null);
-  const [timeLeft, setTimeLeft] = useState(TIME_PER_CONTINENT[continent]);
+  const mapConfig = useMemo(() => getMapModeConfig(continent, difficulty), [continent, difficulty]);
+  const [timeLeft, setTimeLeft] = useState(mapConfig.seconds);
   const [gameOver, setGameOver] = useState(false);
   const timerRef = useRef(null);
   const feedbackTimerRef = useRef(null);
@@ -277,8 +452,8 @@ function MapGame({ continent, onFinish, onBack }) {
     setStrikes(0);
     setFeedback(null);
     setGameOver(false);
-    setTimeLeft(TIME_PER_CONTINENT[continent]);
-  }, [continent]);
+    setTimeLeft(mapConfig.seconds);
+  }, [continent, mapConfig.seconds, continentCountries]);
 
   // Timer
   useEffect(() => {
@@ -306,17 +481,12 @@ function MapGame({ continent, onFinish, onBack }) {
   // D3 projection — fit to features, using fitWidth so map fills horizontally
   const { projection, pathGen, width, height } = useMemo(() => {
     const w = 900;
+    const h = 560;
     const collection = { type: 'FeatureCollection', features: continentFeatures };
-    // First fitWidth, then measure the actual height needed
-    const proj = d3.geoNaturalEarth1().fitWidth(w - 20, collection);
-    const pathTemp = d3.geoPath(proj);
-    const bounds = pathTemp.bounds(collection);
-    const actualH = Math.ceil(bounds[1][1] - bounds[0][1]) + 20;
-    const h = Math.max(300, Math.min(600, actualH));
-    // Re-fit to final size
-    const finalProj = d3.geoNaturalEarth1().fitSize([w - 20, h - 20], collection);
-    const [tx, ty] = finalProj.translate();
-    finalProj.translate([tx + 10, ty + 10]);
+    const rotation = CONTINENT_ROTATION[continent] || [0, 0];
+    const finalProj = d3.geoNaturalEarth1()
+      .rotate(rotation)
+      .fitExtent([[16, 16], [w - 16, h - 16]], collection);
     return { projection: finalProj, pathGen: d3.geoPath(finalProj), width: w, height: h };
   }, [continentFeatures]);
 
@@ -379,11 +549,20 @@ function MapGame({ continent, onFinish, onBack }) {
         setFeedback(null);
         if (newQueue.length === 0) {
           setGameOver(true);
-          store.earnCoins(350);
-          store.addLevelPoints(2000);
-          useGameStore.setState({ geopassCredits: store.geopassCredits + 1000 });
+          store.earnCoins(mapConfig.rewards.coins);
+          store.addLevelPoints(mapConfig.rewards.lp);
+          useGameStore.setState({ geopassCredits: useGameStore.getState().geopassCredits + mapConfig.rewards.credits });
           store.autoUnlockGeopassTiers();
-          onFinish({ won: true, placed: newPlaced.size, total: totalCountries, strikes });
+          onFinish({
+            won: true,
+            placed: newPlaced.size,
+            total: totalCountries,
+            strikes,
+            difficulty,
+            earnedCoins: mapConfig.rewards.coins,
+            earnedLP: mapConfig.rewards.lp,
+            earnedCredits: mapConfig.rewards.credits,
+          });
         } else {
           setCurrentCountry(newQueue[0]);
         }
@@ -413,7 +592,7 @@ function MapGame({ continent, onFinish, onBack }) {
     }
   }, [gameOver, currentCountry, feedback, placed, queue, strikes, projection, continentFeatures, countryById, totalCountries, store, width, height]);
 
-  const timerPercent = (timeLeft / TIME_PER_CONTINENT[continent]) * 100;
+  const timerPercent = (timeLeft / mapConfig.seconds) * 100;
   const timerColor = timerPercent > 50 ? 'green' : timerPercent > 25 ? 'yellow' : 'red';
   const currentInfo = currentCountry ? countryById[currentCountry] : null;
 
@@ -433,9 +612,14 @@ function MapGame({ continent, onFinish, onBack }) {
       </div>
 
       <div className="map-quiz-card" style={{ animation: 'slideUp 0.3s ease' }}>
-        {/* Timer bar */}
-        <div className="quiz-timer-bar">
-          <div className={`quiz-timer-fill ${timerColor}`} style={{ width: `${timerPercent}%` }} />
+        <div className="map-quiz-timer-shell">
+          <div className="map-quiz-timer-meta">
+            <span>{difficulty[0].toUpperCase() + difficulty.slice(1)}</span>
+            <span>{Math.ceil(timeLeft)}s</span>
+          </div>
+          <div className="map-quiz-timer-bar">
+            <div className={`quiz-timer-fill ${timerColor}`} style={{ width: `${timerPercent}%` }} />
+          </div>
         </div>
 
         {/* Current country prompt */}
@@ -461,7 +645,7 @@ function MapGame({ continent, onFinish, onBack }) {
           onClick={handleClick}
         >
           {/* Polygon countries */}
-          {continentFeatures.map(feat => {
+          {continentFeatures.map((feat, idx) => {
             const id = GEOJSON_ID_MAP[feat.id] || feat.id;
             const isPlaced = placed.has(id);
             const isHighlighted = feedback && feedback.countryId === id;
@@ -474,11 +658,11 @@ function MapGame({ continent, onFinish, onBack }) {
 
             return (
               <path
-                key={feat.id}
+                key={`${feat.id}-${idx}`}
                 d={pathGen(feat)}
                 fill={fill}
-                stroke="rgba(255,255,255,0.25)"
-                strokeWidth={0.5}
+                stroke={id === 'cyprus' || id === 'ukraine' ? 'transparent' : 'rgba(255,255,255,0.25)'}
+                strokeWidth={id === 'cyprus' || id === 'ukraine' ? 0 : 0.5}
                 style={{ cursor: gameOver || feedback ? 'default' : 'crosshair' }}
               />
             );

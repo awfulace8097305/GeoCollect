@@ -1,5 +1,6 @@
 import { useRef, useEffect, useCallback, useState, useMemo } from 'react';
 import * as d3 from 'd3';
+import { featureCollection } from '@turf/turf';
 import useGameStore, { countriesData, lpRequiredForLevel } from '../store/gameStore';
 import worldGeoJson from '../data/world.geojson?raw';
 import coastlinesGeoJsonRaw from '../data/coastlines.geojson?raw';
@@ -7,7 +8,6 @@ import toast from 'react-hot-toast';
 
 const parsedGeoJson = JSON.parse(worldGeoJson);
 const parsedCoastlinesGeoJson = JSON.parse(coastlinesGeoJsonRaw);
-
 // Small countries missing from GeoJSON — point markers [id, lng, lat]
 const POINT_COUNTRIES = [
     ['barbados', -59.54, 13.17], ['saint_lucia', -60.97, 13.91],
@@ -30,6 +30,9 @@ const GEOJSON_ID_MAP_BASE = {
     'guinea-bissau': 'guinea_bissau',
     'timor-leste': 'timor_leste',
     'n._cyprus': 'cyprus',
+    'cyprus_un_buffer_zone': 'cyprus',
+    'akrotiri': 'cyprus',
+    'dhekelia': 'cyprus',
 };
 
 // Region-specific ID overrides — merge territories into parent countries
@@ -46,12 +49,12 @@ const GEOJSON_ID_MAP_BY_REGION = {
 
 // Disputed territories per map region — dashed border + diagonal stripe fill
 const DISPUTED_BY_REGION = {
-    INTL:  new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
-    CN:    new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
-    IN:    new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
-    RU:    new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
-    JP_KR: new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
-    AR:    new Set(['siachen_glacier', 'cyprus_un_buffer_zone']),
+    INTL:  new Set(['siachen_glacier']),
+    CN:    new Set(['siachen_glacier']),
+    IN:    new Set(['siachen_glacier']),
+    RU:    new Set(['siachen_glacier']),
+    JP_KR: new Set(['siachen_glacier']),
+    AR:    new Set(['siachen_glacier']),
 };
 
 const ZOOM_REGIONS = [
@@ -63,6 +66,23 @@ const ZOOM_REGIONS = [
     { name: 'Indian Ocean Islands', bounds: [[43, -22], [75, 5]] },
     { name: 'SE Asia Islands', bounds: [[95, -11], [142, 8]] },
 ];
+
+const COUNTRY_FOCUS_BOUNDS = {
+    denmark: [[7.5, 54.3], [15.8, 58.2]],
+    indonesia: [[94.0, -11.8], [141.5, 7.8]],
+    cape_verde: [[-25.9, 14.5], [-22.3, 17.6]],
+    seychelles: [[45.0, -10.8], [57.8, 0.8]],
+    new_zealand: [[166.0, -47.9], [179.3, -33.3]],
+    micronesia: [[137.0, 0.5], [164.5, 10.8]],
+    tuvalu: [[176.0, -10.9], [180.0, -4.8]],
+    tonga: [[-179.8, -23.9], [-173.0, -14.7]],
+    maldives: [[72.0, -1.2], [74.8, 8.7]],
+    marshall_islands: [[160.0, 4.0], [173.8, 14.8]],
+};
+
+const MERGED_RENDER_FEATURE_IDS = {
+    cyprus: new Set(['cyprus', 'cyprus_un_buffer_zone', 'akrotiri', 'dhekelia', 'n._cyprus']),
+};
 
 const CAPITAL_COORDS = {
     lesotho: [28.23, -29.31], eswatini: [31.13, -26.32], namibia: [17.08, -22.57],
@@ -174,8 +194,104 @@ export default function WorldMap() {
         ...GEOJSON_ID_MAP_BASE,
         ...(GEOJSON_ID_MAP_BY_REGION[mapRegion] || {}),
     }), [mapRegion]);
+    const renderedGeoFeatures = useMemo(() => {
+        const consumed = new Set();
+        const merged = [];
+
+        Object.entries(MERGED_RENDER_FEATURE_IDS).forEach(([countryId, sourceIds]) => {
+            const matching = parsedGeoJson.features.filter(feature => sourceIds.has(feature.id));
+            if (matching.length === 0) return;
+
+            matching.forEach(feature => consumed.add(feature.id));
+
+            const coordinates = [];
+            matching.forEach(feature => {
+                if (feature.geometry.type === 'MultiPolygon') {
+                    coordinates.push(...feature.geometry.coordinates);
+                } else if (feature.geometry.type === 'Polygon') {
+                    coordinates.push(feature.geometry.coordinates);
+                }
+            });
+
+            if (coordinates.length > 0) {
+                merged.push({
+                    type: 'Feature',
+                    id: countryId,
+                    properties: { name: matching[0].properties?.name || countryId },
+                    geometry: {
+                        type: 'MultiPolygon',
+                        coordinates,
+                    },
+                });
+            }
+        });
+
+        parsedGeoJson.features.forEach(feature => {
+            if (!consumed.has(feature.id)) merged.push(feature);
+        });
+
+        return featureCollection(merged).features;
+    }, []);
 
     const [activeInfoCountry, setActiveInfoCountry] = useState(null);
+
+    const getProjectedBounds = useCallback((bounds) => {
+        const projection = projectionRef.current;
+        if (!projection || !bounds) return null;
+        const tl = projection(bounds[0]);
+        const br = projection(bounds[1]);
+        if (!tl || !br) return null;
+        return [
+            [Math.min(tl[0], br[0]), Math.min(tl[1], br[1])],
+            [Math.max(tl[0], br[0]), Math.max(tl[1], br[1])]
+        ];
+    }, []);
+
+    const getCountryZoomBounds = useCallback((id, feature) => {
+        const overrideBounds = COUNTRY_FOCUS_BOUNDS[id];
+        if (overrideBounds) {
+            const projected = getProjectedBounds(overrideBounds);
+            if (projected) return projected;
+        }
+
+        if (feature.geometry.type === 'MultiPolygon' && feature.geometry.coordinates.length > 1) {
+            let largestArea = -1;
+            let mainlandPoly = null;
+            feature.geometry.coordinates.forEach(poly => {
+                const subFeature = { type: 'Feature', geometry: { type: 'Polygon', coordinates: poly } };
+                const area = d3.geoArea(subFeature);
+                if (area > largestArea) {
+                    largestArea = area;
+                    mainlandPoly = subFeature;
+                }
+            });
+            return pathRef.current.bounds(mainlandPoly);
+        }
+
+        return pathRef.current.bounds(feature);
+    }, [getProjectedBounds]);
+
+    const zoomToBounds = useCallback((bounds, maxScale = 80) => {
+        if (!bounds || !svgRef.current || !zoomRef.current) return null;
+        const svg = d3.select(svgRef.current);
+        const width = svgRef.current.clientWidth;
+        const height = svgRef.current.clientHeight;
+        const shiftX = width > 768 ? 160 : 0;
+        const dx = bounds[1][0] - bounds[0][0];
+        const dy = bounds[1][1] - bounds[0][1];
+        const cx = (bounds[0][0] + bounds[1][0]) / 2;
+        const cy = (bounds[0][1] + bounds[1][1]) / 2;
+        const scale = 0.85 / Math.max(dx / width, dy / height);
+        const clampedScale = Math.max(1, Math.min(maxScale, scale));
+        const tx = (width / 2) - shiftX - clampedScale * cx;
+        const ty = height / 2 - clampedScale * cy;
+        const transform = d3.zoomIdentity.translate(tx, ty).scale(clampedScale);
+
+        const transition = svg.transition().duration(800).ease(d3.easeCubicInOut)
+            .call(zoomRef.current.transform, transform);
+
+        return { scale: clampedScale, transition };
+    }, []);
 
     const clearOverlayAndSidebar = useCallback(() => {
         if (infoGroupRef.current) infoGroupRef.current.selectAll('*').remove();
@@ -273,49 +389,13 @@ export default function WorldMap() {
             svg.selectAll('.country-path.selected').classed('selected', false);
             svg.selectAll(`.country-path-${id}`).classed('selected', true);
 
-            const width = svgRef.current.clientWidth;
-            const height = svgRef.current.clientHeight;
-
-            // For MultiPolygon countries, zoom to the largest polygon (mainland)
-            let bounds;
-            if (feature.geometry.type === 'MultiPolygon' && feature.geometry.coordinates.length > 1) {
-                let largestArea = -1;
-                let mainlandPoly = null;
-                feature.geometry.coordinates.forEach(poly => {
-                    const subFeature = { type: 'Feature', geometry: { type: 'Polygon', coordinates: poly } };
-                    const area = d3.geoArea(subFeature);
-                    if (area > largestArea) {
-                        largestArea = area;
-                        mainlandPoly = subFeature;
-                    }
-                });
-                bounds = pathRef.current.bounds(mainlandPoly);
-            } else {
-                bounds = pathRef.current.bounds(feature);
-            }
-
-            // Shift map left if on desktop so country is centered in available real estate
-            const shiftX = width > 768 ? 160 : 0;
-            const dx = bounds[1][0] - bounds[0][0];
-            const dy = bounds[1][1] - bounds[0][1];
-            const cx = (bounds[0][0] + bounds[1][0]) / 2;
-            const cy = (bounds[0][1] + bounds[1][1]) / 2;
-
-            // Scale to fill the screen, but cap for small countries
-            const scale = 0.85 / Math.max(dx / width, dy / height);
-            const clampedScale = Math.max(1, Math.min(80, scale));
-
-            const tx = (width / 2) - shiftX - clampedScale * cx;
-            const ty = height / 2 - clampedScale * cy;
-
-            const transform = d3.zoomIdentity.translate(tx, ty).scale(clampedScale);
-
-            svg.transition().duration(800).ease(d3.easeCubicInOut)
-                .call(zoomRef.current.transform, transform)
-                .on('end', () => {
-                    showInfoOverlay(id, clampedScale);
-                    setActiveInfoCountry(country);
-                });
+            const bounds = getCountryZoomBounds(id, feature);
+            const zoomResult = zoomToBounds(bounds, 80);
+            if (!zoomResult) return;
+            zoomResult.transition.on('end', () => {
+                showInfoOverlay(id, zoomResult.scale);
+                setActiveInfoCountry(country);
+            });
         } else {
             toast.error(`${country.name} is not collected. Find it in the Shop!`, {
                 icon: '🔒'
@@ -332,29 +412,39 @@ export default function WorldMap() {
         const collectedSet = new Set(Object.keys(useGameStore.getState().inventory || {}).filter(id => useGameStore.getState().inventory[id] > 0));
 
         if (collectedSet.has(id)) {
-            const coords = CAPITAL_COORDS[id];
-            if (!coords) return;
             const svg = d3.select(svgRef.current);
             // Clear previous selection, highlight new one
             svg.selectAll('.country-path.selected').classed('selected', false);
             svg.selectAll(`.country-path-${id}`).classed('selected', true);
 
-            const width = svgRef.current.clientWidth;
-            const height = svgRef.current.clientHeight;
-            const [px, py] = projectionRef.current(coords);
+            const bounds = getProjectedBounds(COUNTRY_FOCUS_BOUNDS[id]);
+            let zoomResult = null;
+            if (bounds) {
+                zoomResult = zoomToBounds(bounds, 50);
+            } else {
+                const coords = CAPITAL_COORDS[id];
+                if (!coords) return;
+                const width = svgRef.current.clientWidth;
+                const height = svgRef.current.clientHeight;
+                const [px, py] = projectionRef.current(coords);
+                const shiftX = width > 768 ? 160 : 0;
+                const scale = 60;
+                const tx = (width / 2) - shiftX - scale * px;
+                const ty = height / 2 - scale * py;
+                const transform = d3.zoomIdentity.translate(tx, ty).scale(scale);
+                zoomResult = {
+                    scale,
+                    transition: svg.transition().duration(800).ease(d3.easeCubicInOut)
+                };
+                zoomResult.transition
+                    .call(zoomRef.current.transform, transform);
+            }
 
-            const shiftX = width > 768 ? 160 : 0;
-            const scale = 60;
-            const tx = (width / 2) - shiftX - scale * px;
-            const ty = height / 2 - scale * py;
-            const transform = d3.zoomIdentity.translate(tx, ty).scale(scale);
-
-            svg.transition().duration(800).ease(d3.easeCubicInOut)
-                .call(zoomRef.current.transform, transform)
-                .on('end', () => {
-                    showInfoOverlay(id, scale);
-                    setActiveInfoCountry(country);
-                });
+            if (!zoomResult) return;
+            zoomResult.transition.on('end', () => {
+                showInfoOverlay(id, zoomResult.scale);
+                setActiveInfoCountry(country);
+            });
         } else {
             toast.error(`${country.name} is not collected. Find it in the Shop!`, {
                 icon: '🔒'
@@ -433,7 +523,7 @@ export default function WorldMap() {
         // Renders all countries. Opaque fills will physically eclipse overlapping inland shadows from Layer 1.
         const fgCountriesGroup = g.append('g').attr('class', 'fg-countries-group');
         fgCountriesGroup.selectAll('.country-path')
-            .data(parsedGeoJson.features)
+            .data(renderedGeoFeatures)
             .enter().append('path')
             .attr('class', d => {
                 const countryId = geoJsonIdMap[d.id] || d.id;
@@ -454,6 +544,7 @@ export default function WorldMap() {
             .style('stroke', d => {
                 if (disputedTerritories.has(d.id)) return 'rgba(255,255,255,0.5)';
                 const countryId = geoJsonIdMap[d.id] || d.id;
+                if (countryId === 'cyprus') return 'transparent';
                 return collectedSet.has(countryId) ? (colorMap[countryId] || '#4FC3F7') : '';
             })
             .attr('aria-label', d => d.properties?.name || '')
@@ -504,9 +595,9 @@ export default function WorldMap() {
 
             mg.append('circle').attr('cx', x).attr('cy', y).attr('r', 4)
                 .attr('fill', isCollected ? (colorMap[id] || '#4FC3F7') : '#2a3040')
-                .attr('stroke', isCollected ? 'white' : 'rgba(255,255,255,0.3)')
-                .attr('stroke-width', 0.8);
-            mg.append('circle').attr('cx', x).attr('cy', y).attr('r', 1.5)
+                .attr('stroke', isCollected ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.3)')
+                .attr('stroke-width', isCollected ? 1.4 : 0.8);
+            mg.append('circle').attr('cx', x).attr('cy', y).attr('r', isCollected ? 2.1 : 1.5)
                 .attr('fill', isCollected ? 'white' : 'rgba(255,255,255,0.3)');
         });
 
@@ -539,8 +630,8 @@ export default function WorldMap() {
                 pointGroup.selectAll('.point-marker circle:last-child')
                     .attr('r', Math.max(0.3, 1.5 / k));
 
-                // Fade out dots when zoomed in enough to reveal native country shape
-                pointGroup.style('opacity', k > 8 ? Math.max(0, 1 - (k - 8) / 4) : 1);
+                // Fade out small-country dots later, and fade the whole marker together.
+                pointGroup.style('opacity', k > 12 ? Math.max(0, 1 - (k - 12) / 6) : 1);
 
                 // If user manually pans or zooms (mouse/touch/wheel), clear labels
                 // But NOT during programmatic transitions (which have no direct user event)
