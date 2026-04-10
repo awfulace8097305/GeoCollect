@@ -473,6 +473,63 @@ function colorDistance(c1, c2) {
 // Minimum perceptual distance between adjacent countries
 const MIN_COLOR_DIST = 100;
 
+function rgbToHsl(hex) {
+    let r = parseInt(hex.slice(1, 3), 16) / 255;
+    let g = parseInt(hex.slice(3, 5), 16) / 255;
+    let b = parseInt(hex.slice(5, 7), 16) / 255;
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+
+    if (max === min) {
+        return { h: 0, s: 0, l };
+    }
+
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h;
+
+    switch (max) {
+        case r:
+            h = (g - b) / d + (g < b ? 6 : 0);
+            break;
+        case g:
+            h = (b - r) / d + 2;
+            break;
+        default:
+            h = (r - g) / d + 4;
+            break;
+    }
+
+    return { h: h * 60, s, l };
+}
+
+function getColorFamily(hex) {
+    const { h, s, l } = rgbToHsl(hex);
+    if (s < 0.12) return 'gray';
+    if (l < 0.18) return 'blackish';
+    if (h < 18 || h >= 342) return 'red';
+    if (h < 42) return 'orange';
+    if (h < 70) return 'yellow';
+    if (h < 170) return 'green';
+    if (h < 200) return 'cyan';
+    if (h < 265) return 'blue';
+    if (h < 320) return 'purple';
+    return 'pink';
+}
+
+function isExtremeShadeDifference(c1, c2) {
+    const hsl1 = rgbToHsl(c1);
+    const hsl2 = rgbToHsl(c2);
+    return Math.abs(hsl1.l - hsl2.l) > 0.38 || colorDistance(c1, c2) > 220;
+}
+
+function colorsConflict(c1, c2) {
+    if (colorDistance(c1, c2) < MIN_COLOR_DIST) return true;
+    return getColorFamily(c1) === getColorFamily(c2) && !isExtremeShadeDifference(c1, c2);
+}
+
 // Diverse fallback palette for conflict resolution
 const FALLBACK_COLORS = [
     '#E53935', '#FB8C00', '#F9A825', '#FDD835',
@@ -480,6 +537,12 @@ const FALLBACK_COLORS = [
     '#1565C0', '#8E24AA', '#AD1457', '#5C6BC0',
     '#00ACC1', '#FF7043', '#8D6E63', '#78909C',
 ];
+
+const PREFERRED_COLORS = {
+    iceland: ['#003897'],
+    united_kingdom: ['#C8102E'],
+    marshall_islands: ['#FF7D00'],
+};
 
 /**
  * Pre-compute colors for ALL countries using graph coloring with perceptual distance.
@@ -499,29 +562,47 @@ function computeAllColors() {
     /** Check if a candidate color is distinct enough from all assigned neighbors. */
     function isDistinctFromNeighbors(id, candidate) {
         for (const n of getNeighbors(id)) {
-            if (colorMap[n] && colorDistance(candidate, colorMap[n]) < MIN_COLOR_DIST) {
+            if (colorMap[n] && colorsConflict(candidate, colorMap[n])) {
                 return false;
             }
         }
         return true;
     }
 
+    function scoreCandidate(id, candidate) {
+        let score = 0;
+
+        for (const n of getNeighbors(id)) {
+            if (!colorMap[n]) continue;
+            if (colorsConflict(candidate, colorMap[n])) return -10000;
+
+            score += colorDistance(candidate, colorMap[n]);
+            if (getColorFamily(candidate) !== getColorFamily(colorMap[n])) {
+                score += 30;
+            }
+        }
+
+        return score;
+    }
+
     /** Find the best color for a country: flag colors first, then fallbacks. */
     function pickBestColor(id) {
         const flagColors = (FLAG_COLORS[id] || []).filter(isUsableOnDarkMap);
+        const preferredColors = (PREFERRED_COLORS[id] || []).filter(isUsableOnDarkMap);
+        const candidates = [...new Set([...preferredColors, ...flagColors, ...FALLBACK_COLORS])];
+        let bestFallback = candidates[0] || '#4FC3F7';
+        let bestScore = -Infinity;
 
-        // Try flag colors in order (first = dominant)
-        for (const c of flagColors) {
+        for (const c of candidates) {
+            const score = scoreCandidate(id, c);
             if (isDistinctFromNeighbors(id, c)) return c;
+            if (score > bestScore) {
+                bestScore = score;
+                bestFallback = c;
+            }
         }
 
-        // Try fallback palette
-        for (const c of FALLBACK_COLORS) {
-            if (isDistinctFromNeighbors(id, c)) return c;
-        }
-
-        // Last resort: return first usable flag color even if it clashes
-        return flagColors[0] || '#4FC3F7';
+        return bestFallback;
     }
 
     // Sort: most-connected countries first (greedy graph coloring)
@@ -532,8 +613,8 @@ function computeAllColors() {
         colorMap[id] = pickBestColor(id);
     }
 
-    // Pass 2-3: resolve remaining conflicts (later countries may have caused clashes)
-    for (let pass = 0; pass < 2; pass++) {
+    // Re-run conflict repair a few times because later recolors can unlock better fits.
+    for (let pass = 0; pass < 8; pass++) {
         for (const id of allIds) {
             if (!isDistinctFromNeighbors(id, colorMap[id])) {
                 colorMap[id] = pickBestColor(id);
@@ -1254,16 +1335,17 @@ const useGameStore = create(
         }),
         {
             name: 'geocollect-game',
-            version: 2,
+            version: 3,
             migrate: (persisted, version) => {
-                if (version < 2 && persisted) {
-                    if (persisted.collectedCountries && !persisted.inventory) {
+                if (persisted) {
+                    if (version < 2 && persisted.collectedCountries && !persisted.inventory) {
                         const inventory = {};
                         for (const id of persisted.collectedCountries) inventory[id] = 1;
                         persisted.inventory = inventory;
                         delete persisted.collectedCountries;
                         delete persisted.currentRegionIndex;
                     }
+
                     persisted.level = persisted.level ?? 0;
                     persisted.levelPoints = persisted.levelPoints ?? 0;
                     persisted.geopassCredits = persisted.geopassCredits ?? 0;
@@ -1274,6 +1356,16 @@ const useGameStore = create(
                     persisted.wildcards = persisted.wildcards ?? { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 };
                     persisted.quizCategory = persisted.quizCategory ?? 'general';
                     persisted.quizDifficulty = persisted.quizDifficulty ?? 'normal';
+
+                    if (persisted.inventory) {
+                        const rebuiltColorMap = {};
+                        for (const [id, qty] of Object.entries(persisted.inventory)) {
+                            if (qty > 0) {
+                                rebuiltColorMap[id] = assignColor(id);
+                            }
+                        }
+                        persisted.colorMap = rebuiltColorMap;
+                    }
                 }
                 return persisted;
             },

@@ -29,6 +29,7 @@ const POINT_COUNTRIES = [
 const GEOJSON_ID_MAP_BASE = {
     'guinea-bissau': 'guinea_bissau',
     'timor-leste': 'timor_leste',
+    'marshall_is': 'marshall_islands',
     'n._cyprus': 'cyprus',
     'cyprus_un_buffer_zone': 'cyprus',
     'akrotiri': 'cyprus',

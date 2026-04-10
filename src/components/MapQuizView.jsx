@@ -202,7 +202,11 @@ function getFeaturesForContinent(continent) {
   });
 
   const features = [];
+
   for (const f of parsedGeoJson.features) {
+    if (f.id === 'n._cyprus' || f.id === 'cyprus_un_buffer_zone' || f.id === 'akrotiri' || f.id === 'dhekelia') {
+      continue;
+    }
     const mappedId = GEOJSON_ID_MAP[f.id] || f.id;
     if (!(countryIds.has(mappedId) || geoIds.has(f.id))) continue;
 
@@ -219,6 +223,9 @@ function getFeaturesForContinent(continent) {
       const normalized = normalizeFeatureLongitudes(f);
       const clipped = clipFeatureToBBox(normalized, [60, 35, 190, 90]);
       feat = clipped ? denormalizeFeatureLongitudes(clipped) : null;
+      if (feat) {
+        feat = filterPolygons(feat, ring => lonSpan(ring) < 180 && avgLon(ring) > 40);
+      }
     } else if (f.id === 'denmark') {
       // Denmark: exclude Greenland (avg lon < -10)
       feat = filterPolygons(f, ring => avgLon(ring) > -10);
@@ -650,19 +657,21 @@ function MapGame({ continent, difficulty, onFinish, onBack }) {
             const isPlaced = placed.has(id);
             const isHighlighted = feedback && feedback.countryId === id;
             const isFeedbackCorrect = feedback?.correct;
+            const isCyprus = id === 'cyprus';
 
             let fill = 'transparent';
             if (isPlaced && !isHighlighted) fill = 'rgba(56, 189, 248, 0.3)';
             if (isHighlighted && isFeedbackCorrect) fill = 'rgba(34, 197, 94, 0.5)';
             if (isHighlighted && !isFeedbackCorrect) fill = 'rgba(239, 68, 68, 0.5)';
+            if (isCyprus && !isPlaced && !isHighlighted) fill = 'rgba(255,255,255,0.06)';
 
             return (
               <path
                 key={`${feat.id}-${idx}`}
                 d={pathGen(feat)}
                 fill={fill}
-                stroke={id === 'cyprus' || id === 'ukraine' ? 'transparent' : 'rgba(255,255,255,0.25)'}
-                strokeWidth={id === 'cyprus' || id === 'ukraine' ? 0 : 0.5}
+                stroke={id === 'ukraine' ? 'transparent' : isCyprus ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.25)'}
+                strokeWidth={id === 'ukraine' ? 0 : isCyprus ? 0.85 : 0.5}
                 style={{ cursor: gameOver || feedback ? 'default' : 'crosshair' }}
               />
             );
