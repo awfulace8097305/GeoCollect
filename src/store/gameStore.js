@@ -900,6 +900,7 @@ const useGameStore = create(
                     const amount = Math.floor(Math.random() * 21) + 10; // 10-30 credits
                     result = { type: 'geopassCredits', amount };
                     set({ geopassCredits: state.geopassCredits + amount });
+                    get().autoUnlockGeopassTiers();
                 } else {
                     const amount = Math.floor(Math.random() * 51) + 20; // 20-70 LP
                     result = { type: 'levelPoints', amount };
@@ -997,6 +998,7 @@ const useGameStore = create(
                             const amount = Math.floor(Math.random() * 101) + 100; // 100-200 credits
                             result = { type: 'geopassCredits', amount };
                             set({ coins: state.coins - coinCost, geopassCredits: state.geopassCredits + amount });
+                            get().autoUnlockGeopassTiers();
                         } else {
                             const amount = Math.floor(Math.random() * 151) + 150; // 150-300 LP
                             result = { type: 'levelPoints', amount };
@@ -1018,6 +1020,7 @@ const useGameStore = create(
                             const amount = Math.floor(Math.random() * 31) + 30; // 30-60 credits
                             result = { type: 'geopassCredits', amount };
                             set({ coins: state.coins - coinCost, geopassCredits: state.geopassCredits + amount });
+                            get().autoUnlockGeopassTiers();
                         } else {
                             const amount = Math.floor(Math.random() * 61) + 50; // 50-110 LP
                             result = { type: 'levelPoints', amount };
@@ -1294,6 +1297,16 @@ const useGameStore = create(
                 if (patch.packAlgo) {
                     patch.packAlgo = { ...DEFAULT_PACK_ALGO, ...patch.packAlgo };
                 }
+                // Migrate legacy inventory IDs
+                if (patch.inventory) {
+                    const migrations = { 'sao_tomé_and_principe': 'sao_tome_and_principe' };
+                    for (const [oldId, newId] of Object.entries(migrations)) {
+                        if (patch.inventory[oldId] !== undefined) {
+                            patch.inventory[newId] = (patch.inventory[newId] || 0) + (patch.inventory[oldId] || 0);
+                            delete patch.inventory[oldId];
+                        }
+                    }
+                }
                 // Rebuild colorMap from canonical colors for all collected countries
                 if (patch.inventory) {
                     const newColorMap = {};
@@ -1335,7 +1348,7 @@ const useGameStore = create(
         }),
         {
             name: 'geocollect-game',
-            version: 3,
+            version: 4,
             migrate: (persisted, version) => {
                 if (persisted) {
                     if (version < 2 && persisted.collectedCountries && !persisted.inventory) {
@@ -1356,6 +1369,12 @@ const useGameStore = create(
                     persisted.wildcards = persisted.wildcards ?? { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 };
                     persisted.quizCategory = persisted.quizCategory ?? 'general';
                     persisted.quizDifficulty = persisted.quizDifficulty ?? 'normal';
+
+                    // Migrate legacy IDs
+                    if (persisted.inventory && persisted.inventory['sao_tomé_and_principe'] !== undefined) {
+                        persisted.inventory['sao_tome_and_principe'] = (persisted.inventory['sao_tome_and_principe'] || 0) + (persisted.inventory['sao_tomé_and_principe'] || 0);
+                        delete persisted.inventory['sao_tomé_and_principe'];
+                    }
 
                     if (persisted.inventory) {
                         const rebuiltColorMap = {};

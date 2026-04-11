@@ -50,7 +50,7 @@ export default function InventoryView() {
               Inventory
             </div>
             <div style={{ fontSize: '1.3rem', fontWeight: 800 }}>
-              {ownedCountries.length} Countries
+              {ownedCountries.reduce((sum, c) => sum + c.quantity, 0)} Cards ({ownedCountries.length} Countries)
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>

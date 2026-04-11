@@ -105,16 +105,21 @@ function getCountriesForContinent(continent) {
 
 /** Helper: average longitude of a polygon ring */
 function avgLon(ring) {
-  return ring.reduce((s, p) => s + p[0], 0) / ring.length;
+  if (!ring || !Array.isArray(ring) || ring.length === 0) return 0;
+  return ring.reduce((s, p) => s + (p[0] || 0), 0) / ring.length;
 }
 function avgLat(ring) {
-  return ring.reduce((s, p) => s + p[1], 0) / ring.length;
+  if (!ring || !Array.isArray(ring) || ring.length === 0) return 0;
+  return ring.reduce((s, p) => s + (p[1] || 0), 0) / ring.length;
 }
 
 function lonSpan(ring) {
+  if (!ring || !Array.isArray(ring)) return 0;
   let minLon = Infinity;
   let maxLon = -Infinity;
-  for (const [lon] of ring) {
+  for (const p of ring) {
+    if (!Array.isArray(p)) continue;
+    const lon = p[0];
     if (lon < minLon) minLon = lon;
     if (lon > maxLon) maxLon = lon;
   }
@@ -124,10 +129,20 @@ function lonSpan(ring) {
 /** Filter a feature's polygons — only applied to specific countries that need it */
 function filterPolygons(feature, keepFn) {
   const geom = feature.geometry;
-  if (geom.type !== 'MultiPolygon') return feature;
-  const filtered = geom.coordinates.filter(poly => keepFn(poly[0]));
-  if (filtered.length === 0) return null;
-  return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
+  if (geom.type === 'MultiPolygon') {
+    const filtered = geom.coordinates.filter(poly => {
+      const ring = poly[0];
+      return Array.isArray(ring) && keepFn(ring);
+    });
+    if (filtered.length === 0) return null;
+    return { ...feature, geometry: { type: 'MultiPolygon', coordinates: filtered } };
+  }
+  if (geom.type === 'Polygon') {
+    const ring = geom.coordinates[0];
+    if (!Array.isArray(ring) || !keepFn(ring)) return null;
+    return feature;
+  }
+  return feature;
 }
 
 function clipFeatureToBBox(feature, bbox) {
@@ -204,7 +219,7 @@ function getFeaturesForContinent(continent) {
   const features = [];
 
   for (const f of parsedGeoJson.features) {
-    if (f.id === 'n._cyprus' || f.id === 'cyprus_un_buffer_zone' || f.id === 'akrotiri' || f.id === 'dhekelia') {
+    if (f.id === 'cyprus_un_buffer_zone' || f.id === 'akrotiri' || f.id === 'dhekelia' || f.id === 'n._cyprus') {
       continue;
     }
     const mappedId = GEOJSON_ID_MAP[f.id] || f.id;
@@ -279,6 +294,27 @@ function getFeaturesForContinent(continent) {
 
     if (feat) features.push(feat);
   }
+
+  // Merge Cyprus buffer zone (and N. Cyprus if present) into Cyprus so the full island renders as one
+  if (countryIds.has('cyprus')) {
+    const cyprusIdx = features.findIndex(f => f.id === 'cyprus');
+    if (cyprusIdx >= 0) {
+      const cyprus = features[cyprusIdx];
+      const cyprusCoords = cyprus.geometry.type === 'MultiPolygon' ? [...cyprus.geometry.coordinates] : [cyprus.geometry.coordinates];
+      // Merge any Cyprus-related features from the GeoJSON
+      for (const f of parsedGeoJson.features) {
+        if (f.id === 'n._cyprus' || f.id === 'cyprus_un_buffer_zone') {
+          const extra = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
+          cyprusCoords.push(...extra);
+        }
+      }
+      features[cyprusIdx] = {
+        ...cyprus,
+        geometry: { type: 'MultiPolygon', coordinates: cyprusCoords }
+      };
+    }
+  }
+
   return features;
 }
 

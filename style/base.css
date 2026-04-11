@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Outfit', sans-serif;
+    background-color: #faf9f6;
+    color: #1a1a2e;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* 3D Push Button base — applied via @apply in component layer */
+@layer components {
+  .btn-push {
+    @apply transition-all duration-100 active:translate-y-[2px];
+  }
+  .btn-push-primary {
+    @apply bg-teal-600 text-white font-bold text-sm px-6 py-3 rounded-card
+           border-b-4 border-teal-700
+           active:border-b-2 active:translate-y-[2px]
+           transition-all duration-100;
+  }
+  .btn-push-coral {
+    @apply bg-coral text-white font-bold text-sm px-6 py-3 rounded-card
+           border-b-4 border-coral-dark
+           active:border-b-2 active:translate-y-[2px]
+           transition-all duration-100;
+  }
+  .btn-push-outline {
+    @apply bg-white text-passport-dark font-semibold text-sm px-5 py-3 rounded-card
+           border-2 border-border border-b-4
+           active:border-b-2 active:translate-y-[2px]
+           transition-all duration-100;
+  }
+  .card-push {
+    @apply bg-white border-2 border-border border-b-4 rounded-card p-4
+           cursor-pointer hover:border-teal-300
+           active:border-b-2 active:translate-y-[2px]
+           transition-all duration-100;
+  }
+  .card-static {
+    @apply bg-white border-2 border-border rounded-card p-4;
+  }
+  .chip-active {
+    @apply bg-teal-600 text-white px-4 py-2 rounded-full text-sm font-semibold;
+  }
+  .chip-inactive {
+    @apply border-2 border-border text-slate-500 px-4 py-2 rounded-full text-sm font-semibold;
+  }
+  .label-section {
+    @apply text-[10px] uppercase tracking-widest text-slate-400 font-bold;
+  }
+  .label-micro {
+    @apply text-[10px] uppercase tracking-widest font-bold;
+  }
+  .pill-coins {
+    @apply bg-amber-500/15 text-amber-500 rounded-[10px] px-3 py-1 text-xs font-bold;
+  }
+  .pill-tokens {
+    @apply bg-indigo-500/15 text-indigo-400 rounded-[10px] px-3 py-1 text-xs font-bold;
+  }
+  .pill-geopass {
+    @apply bg-rose-500/15 text-rose-500 rounded-[10px] px-3 py-1 text-xs font-bold;
+  }
+  .btn-sell {
+    @apply bg-coral text-white text-[11px] font-bold px-3 py-1.5 rounded-[10px]
+           border-b-2 border-coral-dark
+           active:border-b-0 active:translate-y-[2px]
+           transition-all duration-100;
+  }
+}
