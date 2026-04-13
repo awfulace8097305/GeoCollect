@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
 
 :root {
   /* Colors - Ultra Dark Space Theme */
@@ -1458,6 +1459,1117 @@ body {
 }
 .sell-btn:hover { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; }
 
+/* =============================================
+   Passport Stamp — Navbar
+   ============================================= */
+.ps-navbar {
+  height: 56px;
+  background: #1a1a2e;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 20px;
+  font-family: 'Outfit', sans-serif;
+  flex-shrink: 0;
+}
+.ps-navbar-brand {
+  color: #14b8a6;
+  font-weight: 700;
+  font-size: 1.1rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ps-navbar-tabs {
+  display: flex;
+  gap: 16px;
+  margin-left: 16px;
+}
+.ps-nav-tab {
+  background: none;
+  border: none;
+  color: #475569;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+  transition: color 0.15s;
+}
+.ps-nav-tab:hover {
+  color: #94a3b8;
+}
+.ps-nav-tab.active {
+  color: #2dd4bf;
+}
+.ps-navbar-pills {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ps-pill-tokens {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(99, 102, 241, 0.15);
+  color: #818cf8;
+  border-radius: 10px;
+  padding: 6px 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ps-pill-coins {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border-radius: 10px;
+  padding: 6px 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* =============================================
+   Passport Stamp — Shop
+   ============================================= */
+.shop-root {
+  width: 100%;
+  height: 100%;
+  background: #faf9f6;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Outfit', sans-serif;
+  color: #1a1a2e;
+}
+.shop-tab-bar {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid #eee;
+  flex-shrink: 0;
+}
+.shop-ps-tab {
+  flex: 1;
+  padding: 14px 16px;
+  background: none;
+  border: none;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.15s;
+  border-bottom: 3px solid transparent;
+  text-align: center;
+}
+.shop-ps-tab:hover {
+  color: #64748b;
+}
+.shop-ps-tab.active {
+  color: #0d9488;
+  border-bottom-color: #0d9488;
+}
+
+/* Packs tab */
+.shop-packs-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+.shop-geopass-banner {
+  margin: 16px 32px 0;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.shop-geopass-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.shop-geopass-banner-icon {
+  font-size: 1.8rem;
+}
+.shop-geopass-banner-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: white;
+}
+.shop-geopass-banner-desc {
+  font-size: 12px;
+  color: rgba(255,255,255,0.7);
+}
+.shop-geopass-buy-btn {
+  padding: 10px 20px;
+  background: white;
+  color: #7c3aed;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border-bottom: 4px solid #e5e7eb;
+  transition: all 0.1s;
+  flex-shrink: 0;
+}
+.shop-geopass-buy-btn:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+
+.shop-coins-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 32px;
+}
+.shop-coins-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border-radius: 10px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.shop-coins-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.shop-pack-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 32px 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  align-content: start;
+}
+.shop-pack-card {
+  background: white;
+  border: 2px solid #eee;
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  padding: 20px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.shop-pack-card:hover {
+  border-color: #5eead4;
+}
+.shop-pack-card:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+.shop-pack-card.free {
+  border-color: #10b981;
+}
+.shop-pack-card.free:hover {
+  border-color: #059669;
+}
+.shop-pack-card.claimed {
+  opacity: 0.5;
+}
+.shop-pack-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+.shop-pack-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 4px;
+}
+.shop-pack-price {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f59e0b;
+}
+.shop-pack-price.free-price {
+  color: #10b981;
+}
+.shop-pack-price.claimed-price {
+  color: #94a3b8;
+}
+
+.shop-token-bar {
+  padding: 12px 32px;
+  border-top: 2px solid #eee;
+  flex-shrink: 0;
+}
+.shop-token-btn {
+  width: 100%;
+  padding: 12px 0;
+  background: #6366f1;
+  color: white;
+  border: none;
+  border-radius: 14px;
+  border-bottom: 4px solid #4f46e5;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.shop-token-btn:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+
+/* Pack detail modal */
+.shop-detail-modal {
+  background: white;
+  border-radius: 20px;
+  max-width: 440px;
+  width: 100%;
+  margin: 0 16px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.shop-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+}
+.shop-detail-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #1a1a2e;
+  margin: 0;
+}
+.shop-detail-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: #eee;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+.shop-detail-close:hover {
+  background: #d1d5db;
+}
+.shop-back-btn {
+  background: none;
+  border: none;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0d9488;
+  cursor: pointer;
+}
+
+.shop-drop-list {
+  padding: 8px 24px 16px;
+}
+.shop-drop-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+.shop-drop-row:last-child {
+  border-bottom: none;
+}
+.shop-drop-row.clickable {
+  cursor: pointer;
+}
+.shop-drop-row.clickable:hover {
+  background: #faf9f6;
+  margin: 0 -8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 10px;
+}
+.shop-drop-icon {
+  font-size: 1rem;
+}
+.shop-drop-desc {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a1a2e;
+}
+.shop-drop-chance {
+  font-size: 14px;
+  font-weight: 700;
+}
+.shop-drop-arrow {
+  color: #0d9488;
+  font-weight: 700;
+}
+
+.shop-detail-footer {
+  padding: 16px 24px;
+  border-top: 2px solid #eee;
+}
+.shop-open-btn {
+  width: 100%;
+  padding: 14px 0;
+  background: #0d9488;
+  color: white;
+  border: none;
+  border-radius: 14px;
+  border-bottom: 4px solid #0f766e;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.shop-open-btn:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+.shop-open-btn:disabled {
+  background: #cbd5e1;
+  border-bottom-color: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* Country pool inside detail modal */
+.shop-country-pool {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.shop-pool-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: white;
+  border: 2px solid #eee;
+  border-radius: 14px;
+}
+.shop-pool-flag {
+  font-size: 1.3rem;
+}
+.shop-pool-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+/* Selected state for picker items */
+.inv-picker-item.selected {
+  border-color: #0d9488;
+  background: #f0fdfa;
+}
+
+/* =============================================
+   Passport Stamp — Exchange
+   ============================================= */
+.ex-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ex-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: white;
+  border: 2px solid #eee;
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.ex-row:hover {
+  border-color: #5eead4;
+}
+.ex-row:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+.ex-row.owned {
+  opacity: 0.55;
+  cursor: default;
+}
+.ex-row.owned:hover {
+  border-color: #eee;
+}
+.ex-row.owned:active {
+  border-bottom-width: 4px;
+  transform: none;
+}
+.ex-flag {
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+.ex-info {
+  flex: 1;
+  min-width: 0;
+}
+.ex-name-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ex-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.ex-reqs {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.ex-req {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+.ex-req.dim {
+  color: #e63946;
+}
+.ex-arrow {
+  color: #0d9488;
+  font-weight: 700;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+/* Exchange modal */
+.ex-modal {
+  background: white;
+  border-radius: 20px;
+  max-width: 500px;
+  width: 100%;
+  margin: 0 16px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ex-modal-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px 24px;
+}
+.ex-modal-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #1a1a2e;
+  margin: 0;
+}
+.ex-sacrifice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 24px;
+}
+.ex-sacrifice-label {
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+.ex-quick-btn {
+  padding: 6px 14px;
+  border: 2px solid #eee;
+  border-radius: 10px;
+  background: white;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0d9488;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.ex-quick-btn:hover {
+  border-color: #5eead4;
+}
+.ex-quick-btn:disabled {
+  color: #cbd5e1;
+  cursor: not-allowed;
+}
+.ex-sacrifice-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 8px;
+}
+.ex-sacrifice-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #94a3b8;
+  padding: 24px 0;
+  font-size: 13px;
+}
+.ex-sacrifice-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px;
+  background: white;
+  border: 2px solid #eee;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.ex-sacrifice-item:hover {
+  border-color: #5eead4;
+}
+.ex-sacrifice-item.selected {
+  border-color: #e63946;
+  background: #fef2f2;
+}
+.ex-sacrifice-flag {
+  font-size: 1.5rem;
+}
+.ex-sacrifice-name {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 4px;
+  text-align: center;
+}
+.ex-modal-footer {
+  display: flex;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 2px solid #eee;
+}
+
+/* =============================================
+   Passport Stamp — Inventory
+   ============================================= */
+.inv-root {
+  width: 100%;
+  height: 100%;
+  background: #faf9f6;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Outfit', sans-serif;
+  color: #1a1a2e;
+}
+.inv-header {
+  padding: 24px 32px;
+  border-bottom: 2px solid #eee;
+  flex-shrink: 0;
+}
+.inv-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.inv-section-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.inv-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #1a1a2e;
+}
+.inv-token-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(99, 102, 241, 0.15);
+  color: #818cf8;
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.inv-redeem-btn {
+  margin-top: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border: none;
+  border-radius: 14px;
+  background: #8b5cf6;
+  color: white;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border-bottom: 4px solid #7c3aed;
+  transition: all 0.1s;
+}
+.inv-redeem-btn:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+/* Toolbar: search + filter + sort */
+.inv-toolbar {
+  padding: 12px 32px;
+  border-bottom: 2px solid #eee;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.inv-search-wrap {
+  flex: 1;
+  min-width: 180px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.inv-search-icon {
+  position: absolute;
+  left: 12px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+.inv-search {
+  width: 100%;
+  padding: 10px 36px 10px 36px;
+  border: 2px solid #eee;
+  border-radius: 14px;
+  background: white;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a1a2e;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.inv-search:focus {
+  border-color: #5eead4;
+}
+.inv-search::placeholder {
+  color: #cbd5e1;
+}
+.inv-search-clear {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px;
+}
+.inv-toolbar-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.inv-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 2px solid #eee;
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  background: white;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1a2e;
+  cursor: pointer;
+  transition: all 0.1s;
+  white-space: nowrap;
+}
+.inv-tool-btn:hover {
+  border-color: #5eead4;
+}
+.inv-tool-btn:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+.inv-tool-btn.active {
+  background: #0d9488;
+  color: white;
+  border-color: #0f766e;
+}
+.inv-tool-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e63946;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+}
+.inv-sort-dir {
+  padding: 8px 12px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.inv-tool-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #eee;
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  background: white;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.1s;
+  flex-shrink: 0;
+}
+.inv-tool-icon:hover {
+  border-color: #5eead4;
+  color: #0d9488;
+}
+.inv-tool-icon:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+.inv-tool-icon.active {
+  background: #0d9488;
+  color: white;
+  border-color: #0f766e;
+}
+.inv-tool-icon .inv-tool-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+.inv-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 2px solid #eee;
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  background: white;
+  color: #64748b;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.1s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.inv-sort-btn:hover {
+  border-color: #5eead4;
+  color: #0d9488;
+}
+.inv-sort-btn:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+.inv-sort-label {
+  color: inherit;
+}
+
+/* Filter panel */
+.inv-filter-panel {
+  padding: 16px 32px;
+  border-bottom: 2px solid #eee;
+  background: white;
+  flex-shrink: 0;
+}
+.inv-filter-section {
+  margin-bottom: 12px;
+}
+.inv-filter-section:last-of-type {
+  margin-bottom: 8px;
+}
+.inv-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.inv-chip {
+  padding: 6px 14px;
+  border: 2px solid #eee;
+  border-radius: 9999px;
+  background: white;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.inv-chip:hover {
+  border-color: #5eead4;
+}
+.inv-chip.active {
+  background: #0d9488;
+  color: white;
+  border-color: #0d9488;
+}
+.inv-clear-filters {
+  background: none;
+  border: none;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e63946;
+  cursor: pointer;
+  padding: 4px 0;
+  margin-top: 4px;
+}
+.inv-clear-filters:hover {
+  text-decoration: underline;
+}
+.inv-result-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.inv-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.inv-empty {
+  text-align: center;
+  color: #94a3b8;
+  padding: 40px 0;
+  font-size: 14px;
+}
+.inv-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: white;
+  border: 2px solid #eee;
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  transition: all 0.1s;
+}
+.inv-row:hover {
+  border-color: #5eead4;
+}
+.inv-row:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+.inv-row-flag {
+  font-size: 1.8rem;
+  flex-shrink: 0;
+}
+.inv-row-info {
+  flex: 1;
+  min-width: 0;
+}
+.inv-row-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.inv-row-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.inv-qty-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ccfbf1;
+  color: #0d9488;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+.inv-row-region {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.inv-sell-btn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 10px;
+  background: #e63946;
+  color: white;
+  font-family: 'Outfit', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  border-bottom: 2px solid #c52d3a;
+  transition: all 0.1s;
+  white-space: nowrap;
+}
+.inv-sell-btn:active {
+  border-bottom-width: 0;
+  transform: translateY(2px);
+}
+
+/* Overlay & modals */
+.inv-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+.inv-modal {
+  background: white;
+  border-radius: 20px;
+  padding: 32px;
+  max-width: 360px;
+  width: 100%;
+  margin: 0 16px;
+  text-align: center;
+}
+.inv-modal-icon {
+  font-size: 2.5rem;
+  margin-bottom: 12px;
+}
+.inv-modal-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1a1a2e;
+  margin-bottom: 8px;
+}
+.inv-modal-desc {
+  font-size: 14px;
+  color: #94a3b8;
+  margin-bottom: 20px;
+}
+.inv-modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+.inv-danger-btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 14px;
+  background: #e63946;
+  color: white;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border-bottom: 4px solid #c52d3a;
+  transition: all 0.1s;
+}
+.inv-danger-btn:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+.inv-outline-btn {
+  padding: 12px 24px;
+  border: 2px solid #eee;
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  background: white;
+  color: #1a1a2e;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.inv-outline-btn:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+
+/* Country picker */
+.inv-picker {
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  max-width: 500px;
+  width: 100%;
+  margin: 0 16px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+.inv-picker-header {
+  text-align: center;
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+.inv-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  flex: 1;
+}
+.inv-picker-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 4px;
+  background: white;
+  border: 2px solid #eee;
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.inv-picker-item:hover {
+  border-color: #5eead4;
+}
+.inv-picker-item:active {
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+}
+.inv-picker-flag {
+  font-size: 1.5rem;
+}
+.inv-picker-name {
+  font-size: 10px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-top: 4px;
+  text-align: center;
+}
+
 .token-display {
   display: flex;
   align-items: center;
@@ -1532,18 +2644,19 @@ body {
   font-weight: 600;
 }
 .pack-btn {
-  padding: 6px 16px;
+  padding: 12px 32px;
   border: none;
-  border-radius: var(--radius-full);
-  background: var(--accent);
+  border-radius: 14px;
+  background: #0d9488;
   color: white;
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  border-bottom: 4px solid #0f766e;
+  transition: all 0.1s;
 }
-.pack-btn:hover:not(:disabled) { background: var(--accent-dark); }
+.pack-btn:active:not(:disabled) { border-bottom-width: 2px; transform: translateY(2px); }
 .pack-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* Pack Opening — Two Stage */
@@ -1585,12 +2698,12 @@ body {
 .pack-sealed-label {
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--text-primary);
+  color: #5eead4;
   position: relative;
 }
 .pack-sealed-hint {
   font-size: 0.8rem;
-  color: var(--text-muted);
+  color: rgba(255,255,255,0.5);
   position: relative;
   animation: pulse 1.5s ease infinite;
 }
@@ -1602,9 +2715,9 @@ body {
 
 /* Stage 2: Revealed reward */
 .pack-reveal {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  background: #1a1a2e;
+  border: none;
+  border-radius: 20px;
   padding: 48px 40px;
   text-align: center;
   min-width: 320px;
@@ -1625,12 +2738,12 @@ body {
 }
 
 .pack-result-icon { font-size: 4rem; margin-bottom: 16px; position: relative; }
-.pack-result-text { font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; position: relative; }
-.pack-result-detail { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 24px; position: relative; }
+.pack-result-text { font-size: 1.3rem; font-weight: 800; color: white; margin-bottom: 8px; position: relative; }
+.pack-result-detail { font-size: 0.85rem; color: rgba(255,255,255,0.5); margin-bottom: 24px; position: relative; }
 .pack-result-badge {
   display: inline-block;
   padding: 4px 14px;
-  border-radius: var(--radius-full);
+  border-radius: 9999px;
   font-size: 0.8rem;
   font-weight: 700;
   margin-bottom: 16px;
@@ -1818,6 +2931,27 @@ body {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+
+  /* Override dark theme vars for Passport Stamp */
+  --bg-primary: #faf9f6;
+  --bg-secondary: #faf9f6;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f1f5f9;
+  --border: #eeeeee;
+  --text-primary: #1a1a2e;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --accent: #0d9488;
+  --accent-light: #2dd4bf;
+  --accent-dark: #0f766e;
+  --accent-glow: rgba(13,148,136,0.4);
+  --radius-full: 9999px;
+  --radius-lg: 14px;
+  --transition-fast: 0.1s;
+  --coin: #f59e0b;
+  background: #faf9f6;
+  font-family: 'Outfit', sans-serif;
+  color: #1a1a2e;
 }
 
 /* Top section: featured card + info */
@@ -1935,14 +3069,14 @@ body {
 .geopass-progress-bar {
   flex: 1;
   height: 8px;
-  background: rgba(255,255,255,0.08);
+  background: #eee;
   border-radius: 4px;
   overflow: hidden;
   max-width: 300px;
 }
 .geopass-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  background: linear-gradient(90deg, #0d9488, #2dd4bf);
   border-radius: 4px;
   transition: width 0.3s;
 }
@@ -1999,7 +3133,7 @@ body {
 .gp-tier-num {
   font-size: 0.7rem;
   font-weight: 800;
-  color: rgba(255,255,255,0.25);
+  color: #cbd5e1;
   height: 20px;
   display: flex;
   align-items: center;
@@ -2064,7 +3198,7 @@ body {
   height: 10px;
   border-radius: 50%;
   background: #22c55e;
-  border: 2px solid var(--bg-primary);
+  border: 2px solid #faf9f6;
   animation: pulse 1.5s infinite;
 }
 

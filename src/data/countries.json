@@ -29,7 +29,7 @@
       "region": "Southern Africa",
       "capital": "Maseru",
       "largest_city": "Maseru",
-      "population": 2281454,
+      "population": 2300000,
       "area": 30355,
       "alpha2": "LS",
       "flag": "🇱🇸"
@@ -41,7 +41,7 @@
       "region": "Southern Africa",
       "capital": "Mbabane",
       "largest_city": "Manzini",
-      "population": 1160164,
+      "population": 1200000,
       "area": 17364,
       "alpha2": "SZ",
       "flag": "🇸🇿"
@@ -53,7 +53,7 @@
       "region": "Southern Africa",
       "capital": "Windhoek",
       "largest_city": "Windhoek",
-      "population": 2540905,
+      "population": 2700000,
       "area": 825615,
       "alpha2": "NA",
       "flag": "🇳🇦"
@@ -65,7 +65,7 @@
       "region": "Southern Africa",
       "capital": "Gaborone",
       "largest_city": "Gaborone",
-      "population": 2351627,
+      "population": 2600000,
       "area": 581730,
       "alpha2": "BW",
       "flag": "🇧🇼"
@@ -77,7 +77,7 @@
       "region": "Southern Africa",
       "capital": "Harare",
       "largest_city": "Harare",
-      "population": 15092171,
+      "population": 16000000,
       "area": 390757,
       "alpha2": "ZW",
       "flag": "🇿🇼"
@@ -89,7 +89,7 @@
       "region": "Southern Africa",
       "capital": "Maputo",
       "largest_city": "Maputo",
-      "population": 31255435,
+      "population": 34000000,
       "area": 801590,
       "alpha2": "MZ",
       "flag": "🇲🇿"
@@ -101,7 +101,7 @@
       "region": "Southern Africa",
       "capital": "Pretoria",
       "largest_city": "Johannesburg",
-      "population": 59308690,
+      "population": 62000000,
       "area": 1221037,
       "alpha2": "ZA",
       "flag": "🇿🇦"
@@ -113,7 +113,7 @@
       "region": "Southern Africa",
       "capital": "Lilongwe",
       "largest_city": "Lilongwe",
-      "population": 19129952,
+      "population": 21000000,
       "area": 118484,
       "alpha2": "MW",
       "flag": "🇲🇼"
@@ -125,7 +125,7 @@
       "region": "Southern Africa",
       "capital": "Antananarivo",
       "largest_city": "Antananarivo",
-      "population": 27691019,
+      "population": 31000000,
       "area": 587041,
       "alpha2": "MG",
       "flag": "🇲🇬"
@@ -137,7 +137,7 @@
       "region": "Southern Africa",
       "capital": "Port Louis",
       "largest_city": "Port Louis",
-      "population": 1271768,
+      "population": 1300000,
       "area": 2040,
       "alpha2": "MU",
       "flag": "🇲🇺"
@@ -149,7 +149,7 @@
       "region": "East Africa",
       "capital": "Lusaka",
       "largest_city": "Lusaka",
-      "population": 18383955,
+      "population": 20000000,
       "area": 752612,
       "alpha2": "ZM",
       "flag": "🇿🇲"
@@ -161,7 +161,7 @@
       "region": "East Africa",
       "capital": "Nairobi",
       "largest_city": "Nairobi",
-      "population": 53771296,
+      "population": 57000000,
       "area": 580367,
       "alpha2": "KE",
       "flag": "🇰🇪"
@@ -173,7 +173,7 @@
       "region": "East Africa",
       "capital": "Dodoma",
       "largest_city": "Dar es Salaam",
-      "population": 59734218,
+      "population": 68000000,
       "area": 945087,
       "alpha2": "TZ",
       "flag": "🇹🇿"
@@ -185,7 +185,7 @@
       "region": "East Africa",
       "capital": "Kigali",
       "largest_city": "Kigali",
-      "population": 12952218,
+      "population": 14000000,
       "area": 26338,
       "alpha2": "RW",
       "flag": "🇷🇼"
@@ -209,7 +209,7 @@
       "region": "East Africa",
       "capital": "Kampala",
       "largest_city": "Kampala",
-      "population": 45741007,
+      "population": 50000000,
       "area": 241550,
       "alpha2": "UG",
       "flag": "🇺🇬"
@@ -221,7 +221,7 @@
       "region": "East Africa",
       "capital": "Addis Ababa",
       "largest_city": "Addis Ababa",
-      "population": 114963588,
+      "population": 132000000,
       "area": 1104300,
       "alpha2": "ET",
       "flag": "🇪🇹"
@@ -233,7 +233,7 @@
       "region": "East Africa",
       "capital": "Mogadishu",
       "largest_city": "Mogadishu",
-      "population": 15893222,
+      "population": 18000000,
       "area": 637657,
       "alpha2": "SO",
       "flag": "🇸🇴"
@@ -245,7 +245,7 @@
       "region": "East Africa",
       "capital": "Asmara",
       "largest_city": "Asmara",
-      "population": 3546421,
+      "population": 3700000,
       "area": 117600,
       "alpha2": "ER",
       "flag": "🇪🇷"
@@ -257,7 +257,7 @@
       "region": "East Africa",
       "capital": "Djibouti",
       "largest_city": "Djibouti",
-      "population": 988000,
+      "population": 1100000,
       "area": 23200,
       "alpha2": "DJ",
       "flag": "🇩🇯"
@@ -269,7 +269,7 @@
       "region": "East Africa",
       "capital": "Moroni",
       "largest_city": "Moroni",
-      "population": 869601,
+      "population": 900000,
       "area": 1862,
       "alpha2": "KM",
       "flag": "🇰🇲"
@@ -281,7 +281,7 @@
       "region": "East Africa",
       "capital": "Victoria",
       "largest_city": "Victoria",
-      "population": 98347,
+      "population": 100000,
       "area": 459,
       "alpha2": "SC",
       "flag": "🇸🇨"
@@ -293,7 +293,7 @@
       "region": "Central Africa",
       "capital": "Luanda",
       "largest_city": "Luanda",
-      "population": 32866272,
+      "population": 37000000,
       "area": 1246700,
       "alpha2": "AO",
       "flag": "🇦🇴"
@@ -305,7 +305,7 @@
       "region": "Central Africa",
       "capital": "Kinshasa",
       "largest_city": "Kinshasa",
-      "population": 95894118,
+      "population": 109000000,
       "area": 2344858,
       "alpha2": "CD",
       "flag": "🇨🇩"
@@ -329,7 +329,7 @@
       "region": "Central Africa",
       "capital": "Brazzaville",
       "largest_city": "Brazzaville",
-      "population": 5970424,
+      "population": 6000000,
       "area": 342000,
       "alpha2": "CG",
       "flag": "🇨🇬"
@@ -341,7 +341,7 @@
       "region": "Central Africa",
       "capital": "Libreville",
       "largest_city": "Libreville",
-      "population": 2225734,
+      "population": 2400000,
       "area": 267668,
       "alpha2": "GA",
       "flag": "🇬🇦"
@@ -353,7 +353,7 @@
       "region": "Central Africa",
       "capital": "São Tomé",
       "largest_city": "São Tomé",
-      "population": 219159,
+      "population": 230000,
       "area": 964,
       "alpha2": "ST",
       "flag": "🇸🇹"
@@ -365,7 +365,7 @@
       "region": "Central Africa",
       "capital": "Malabo",
       "largest_city": "Bata",
-      "population": 1402985,
+      "population": 1700000,
       "area": 28051,
       "alpha2": "GQ",
       "flag": "🇬🇶"
@@ -377,7 +377,7 @@
       "region": "Central Africa",
       "capital": "Bangui",
       "largest_city": "Bangui",
-      "population": 4829767,
+      "population": 5500000,
       "area": 622984,
       "alpha2": "CF",
       "flag": "🇨🇫"
@@ -389,7 +389,7 @@
       "region": "Central Africa",
       "capital": "Yaoundé",
       "largest_city": "Douala",
-      "population": 26545863,
+      "population": 29000000,
       "area": 475442,
       "alpha2": "CM",
       "flag": "🇨🇲"
@@ -401,7 +401,7 @@
       "region": "Central Africa",
       "capital": "N'Djamena",
       "largest_city": "N'Djamena",
-      "population": 16425864,
+      "population": 18000000,
       "area": 1284000,
       "alpha2": "TD",
       "flag": "🇹🇩"
@@ -413,7 +413,7 @@
       "region": "West Africa",
       "capital": "Abuja",
       "largest_city": "Lagos",
-      "population": 206139589,
+      "population": 230000000,
       "area": 923768,
       "alpha2": "NG",
       "flag": "🇳🇬"
@@ -425,7 +425,7 @@
       "region": "West Africa",
       "capital": "Porto-Novo",
       "largest_city": "Cotonou",
-      "population": 12123200,
+      "population": 14000000,
       "area": 114763,
       "alpha2": "BJ",
       "flag": "🇧🇯"
@@ -437,7 +437,7 @@
       "region": "West Africa",
       "capital": "Lomé",
       "largest_city": "Lomé",
-      "population": 8278724,
+      "population": 9000000,
       "area": 56785,
       "alpha2": "TG",
       "flag": "🇹🇬"
@@ -449,7 +449,7 @@
       "region": "West Africa",
       "capital": "Accra",
       "largest_city": "Accra",
-      "population": 31072940,
+      "population": 34000000,
       "area": 238533,
       "alpha2": "GH",
       "flag": "🇬🇭"
@@ -461,7 +461,7 @@
       "region": "West Africa",
       "capital": "Ouagadougou",
       "largest_city": "Ouagadougou",
-      "population": 20903273,
+      "population": 23000000,
       "area": 272967,
       "alpha2": "BF",
       "flag": "🇧🇫"
@@ -473,7 +473,7 @@
       "region": "West Africa",
       "capital": "Yamoussoukro",
       "largest_city": "Abidjan",
-      "population": 28160542,
+      "population": 29000000,
       "area": 322463,
       "alpha2": "CI",
       "flag": "🇨🇮"
@@ -485,7 +485,7 @@
       "region": "West Africa",
       "capital": "Monrovia",
       "largest_city": "Monrovia",
-      "population": 5057681,
+      "population": 5500000,
       "area": 111369,
       "alpha2": "LR",
       "flag": "🇱🇷"
@@ -497,7 +497,7 @@
       "region": "West Africa",
       "capital": "Freetown",
       "largest_city": "Freetown",
-      "population": 7976983,
+      "population": 9000000,
       "area": 71740,
       "alpha2": "SL",
       "flag": "🇸🇱"
@@ -509,7 +509,7 @@
       "region": "West Africa",
       "capital": "Conakry",
       "largest_city": "Conakry",
-      "population": 13132795,
+      "population": 14000000,
       "area": 245857,
       "alpha2": "GN",
       "flag": "🇬🇳"
@@ -521,7 +521,7 @@
       "region": "West Africa",
       "capital": "Bissau",
       "largest_city": "Bissau",
-      "population": 1968001,
+      "population": 2200000,
       "area": 36125,
       "alpha2": "GW",
       "flag": "🇬🇼"
@@ -533,7 +533,7 @@
       "region": "West Africa",
       "capital": "Banjul",
       "largest_city": "Serrekunda",
-      "population": 2416664,
+      "population": 2700000,
       "area": 10689,
       "alpha2": "GM",
       "flag": "🇬🇲"
@@ -545,7 +545,7 @@
       "region": "West Africa",
       "capital": "Dakar",
       "largest_city": "Dakar",
-      "population": 16743927,
+      "population": 18000000,
       "area": 196722,
       "alpha2": "SN",
       "flag": "🇸🇳"
@@ -569,7 +569,7 @@
       "region": "Northern Africa",
       "capital": "Rabat",
       "largest_city": "Casablanca",
-      "population": 36910560,
+      "population": 38000000,
       "area": 446550,
       "alpha2": "MA",
       "flag": "🇲🇦"
@@ -581,7 +581,7 @@
       "region": "Northern Africa",
       "capital": "Nouakchott",
       "largest_city": "Nouakchott",
-      "population": 4649658,
+      "population": 5000000,
       "area": 1030700,
       "alpha2": "MR",
       "flag": "🇲🇷"
@@ -593,7 +593,7 @@
       "region": "Northern Africa",
       "capital": "Bamako",
       "largest_city": "Bamako",
-      "population": 20250833,
+      "population": 24000000,
       "area": 1240192,
       "alpha2": "ML",
       "flag": "🇲🇱"
@@ -605,7 +605,7 @@
       "region": "Northern Africa",
       "capital": "Algiers",
       "largest_city": "Algiers",
-      "population": 43851044,
+      "population": 46000000,
       "area": 2381741,
       "alpha2": "DZ",
       "flag": "🇩🇿"
@@ -617,7 +617,7 @@
       "region": "Northern Africa",
       "capital": "Niamey",
       "largest_city": "Niamey",
-      "population": 24206644,
+      "population": 28000000,
       "area": 1267000,
       "alpha2": "NE",
       "flag": "🇳🇪"
@@ -629,7 +629,7 @@
       "region": "Northern Africa",
       "capital": "Tripoli",
       "largest_city": "Tripoli",
-      "population": 6871292,
+      "population": 7000000,
       "area": 1759540,
       "alpha2": "LY",
       "flag": "🇱🇾"
@@ -641,7 +641,7 @@
       "region": "Northern Africa",
       "capital": "Tunis",
       "largest_city": "Tunis",
-      "population": 11818619,
+      "population": 12000000,
       "area": 163610,
       "alpha2": "TN",
       "flag": "🇹🇳"
@@ -653,7 +653,7 @@
       "region": "Northern Africa",
       "capital": "Cairo",
       "largest_city": "Cairo",
-      "population": 102334404,
+      "population": 112000000,
       "area": 1002450,
       "alpha2": "EG",
       "flag": "🇪🇬"
@@ -665,7 +665,7 @@
       "region": "Northern Africa",
       "capital": "Khartoum",
       "largest_city": "Khartoum",
-      "population": 43849260,
+      "population": 48000000,
       "area": 1861484,
       "alpha2": "SD",
       "flag": "🇸🇩"
@@ -677,7 +677,7 @@
       "region": "Western Europe",
       "capital": "Lisbon",
       "largest_city": "Lisbon",
-      "population": 10196709,
+      "population": 10000000,
       "area": 92212,
       "alpha2": "PT",
       "flag": "🇵🇹"
@@ -689,7 +689,7 @@
       "region": "Western Europe",
       "capital": "Madrid",
       "largest_city": "Madrid",
-      "population": 46754778,
+      "population": 48000000,
       "area": 505992,
       "alpha2": "ES",
       "flag": "🇪🇸"
@@ -701,7 +701,7 @@
       "region": "Western Europe",
       "capital": "Paris",
       "largest_city": "Paris",
-      "population": 67390000,
+      "population": 68000000,
       "area": 640679,
       "alpha2": "FR",
       "flag": "🇫🇷"
@@ -713,7 +713,7 @@
       "region": "Western Europe",
       "capital": "Andorra la Vella",
       "largest_city": "Andorra la Vella",
-      "population": 77265,
+      "population": 80000,
       "area": 468,
       "alpha2": "AD",
       "flag": "🇦🇩"
@@ -725,7 +725,7 @@
       "region": "Western Europe",
       "capital": "Monaco",
       "largest_city": "Monaco",
-      "population": 39242,
+      "population": 40000,
       "area": 2,
       "alpha2": "MC",
       "flag": "🇲🇨"
@@ -737,7 +737,7 @@
       "region": "Western Europe",
       "capital": "Dublin",
       "largest_city": "Dublin",
-      "population": 4937786,
+      "population": 5200000,
       "area": 70273,
       "alpha2": "IE",
       "flag": "🇮🇪"
@@ -749,7 +749,7 @@
       "region": "Western Europe",
       "capital": "London",
       "largest_city": "London",
-      "population": 67886011,
+      "population": 69000000,
       "area": 242495,
       "alpha2": "GB",
       "flag": "🇬🇧"
@@ -761,7 +761,7 @@
       "region": "Western Europe",
       "capital": "Amsterdam",
       "largest_city": "Amsterdam",
-      "population": 17134872,
+      "population": 18000000,
       "area": 41543,
       "alpha2": "NL",
       "flag": "🇳🇱"
@@ -773,7 +773,7 @@
       "region": "Western Europe",
       "capital": "Brussels",
       "largest_city": "Brussels",
-      "population": 11589623,
+      "population": 12000000,
       "area": 30528,
       "alpha2": "BE",
       "flag": "🇧🇪"
@@ -785,7 +785,7 @@
       "region": "Western Europe",
       "capital": "Luxembourg City",
       "largest_city": "Luxembourg City",
-      "population": 625978,
+      "population": 670000,
       "area": 2586,
       "alpha2": "LU",
       "flag": "🇱🇺"
@@ -797,7 +797,7 @@
       "region": "Northern Europe",
       "capital": "Reykjavik",
       "largest_city": "Reykjavik",
-      "population": 341243,
+      "population": 390000,
       "area": 103000,
       "alpha2": "IS",
       "flag": "🇮🇸"
@@ -809,7 +809,7 @@
       "region": "Northern Europe",
       "capital": "Oslo",
       "largest_city": "Oslo",
-      "population": 5421241,
+      "population": 5500000,
       "area": 323802,
       "alpha2": "NO",
       "flag": "🇳🇴"
@@ -821,7 +821,7 @@
       "region": "Northern Europe",
       "capital": "Stockholm",
       "largest_city": "Stockholm",
-      "population": 10099265,
+      "population": 11000000,
       "area": 450295,
       "alpha2": "SE",
       "flag": "🇸🇪"
@@ -833,7 +833,7 @@
       "region": "Northern Europe",
       "capital": "Helsinki",
       "largest_city": "Helsinki",
-      "population": 5540720,
+      "population": 6000000,
       "area": 338424,
       "alpha2": "FI",
       "flag": "🇫🇮"
@@ -845,7 +845,7 @@
       "region": "Northern Europe",
       "capital": "Copenhagen",
       "largest_city": "Copenhagen",
-      "population": 5792202,
+      "population": 6000000,
       "area": 42933,
       "alpha2": "DK",
       "flag": "🇩🇰"
@@ -857,7 +857,7 @@
       "region": "Northern Europe",
       "capital": "Tallinn",
       "largest_city": "Tallinn",
-      "population": 1326535,
+      "population": 1300000,
       "area": 45228,
       "alpha2": "EE",
       "flag": "🇪🇪"
@@ -869,7 +869,7 @@
       "region": "Northern Europe",
       "capital": "Riga",
       "largest_city": "Riga",
-      "population": 1886198,
+      "population": 1800000,
       "area": 64559,
       "alpha2": "LV",
       "flag": "🇱🇻"
@@ -881,7 +881,7 @@
       "region": "Northern Europe",
       "capital": "Vilnius",
       "largest_city": "Vilnius",
-      "population": 2722289,
+      "population": 2800000,
       "area": 65300,
       "alpha2": "LT",
       "flag": "🇱🇹"
@@ -893,7 +893,7 @@
       "region": "Central Europe",
       "capital": "Berlin",
       "largest_city": "Berlin",
-      "population": 83783942,
+      "population": 84000000,
       "area": 357022,
       "alpha2": "DE",
       "flag": "🇩🇪"
@@ -905,7 +905,7 @@
       "region": "Central Europe",
       "capital": "Bern",
       "largest_city": "Zürich",
-      "population": 8654622,
+      "population": 9000000,
       "area": 41285,
       "alpha2": "CH",
       "flag": "🇨🇭"
@@ -917,7 +917,7 @@
       "region": "Central Europe",
       "capital": "Vienna",
       "largest_city": "Vienna",
-      "population": 9006398,
+      "population": 9000000,
       "area": 83871,
       "alpha2": "AT",
       "flag": "🇦🇹"
@@ -929,7 +929,7 @@
       "region": "Central Europe",
       "capital": "Vaduz",
       "largest_city": "Schaan",
-      "population": 38128,
+      "population": 39000,
       "area": 160,
       "alpha2": "LI",
       "flag": "🇱🇮"
@@ -941,7 +941,7 @@
       "region": "Central Europe",
       "capital": "Prague",
       "largest_city": "Prague",
-      "population": 10524167,
+      "population": 11000000,
       "area": 78865,
       "alpha2": "CZ",
       "flag": "🇨🇿"
@@ -953,7 +953,7 @@
       "region": "Central Europe",
       "capital": "Bratislava",
       "largest_city": "Bratislava",
-      "population": 5459642,
+      "population": 5500000,
       "area": 49035,
       "alpha2": "SK",
       "flag": "🇸🇰"
@@ -965,7 +965,7 @@
       "region": "Central Europe",
       "capital": "Warsaw",
       "largest_city": "Warsaw",
-      "population": 37846611,
+      "population": 38000000,
       "area": 312696,
       "alpha2": "PL",
       "flag": "🇵🇱"
@@ -977,7 +977,7 @@
       "region": "Central Europe",
       "capital": "Budapest",
       "largest_city": "Budapest",
-      "population": 9660351,
+      "population": 10000000,
       "area": 93028,
       "alpha2": "HU",
       "flag": "🇭🇺"
@@ -989,7 +989,7 @@
       "region": "Southern Europe",
       "capital": "Rome",
       "largest_city": "Rome",
-      "population": 60461826,
+      "population": 59000000,
       "area": 301340,
       "alpha2": "IT",
       "flag": "🇮🇹"
@@ -1000,8 +1000,8 @@
       "price": 819,
       "region": "Southern Europe",
       "capital": "San Marino",
-      "largest_city": "Dogana",
-      "population": 33931,
+      "largest_city": "Serravalle",
+      "population": 34000,
       "area": 61,
       "alpha2": "SM",
       "flag": "🇸🇲"
@@ -1013,7 +1013,7 @@
       "region": "Southern Europe",
       "capital": "Vatican City",
       "largest_city": "Vatican City",
-      "population": 825,
+      "population": 800,
       "area": 0.44,
       "alpha2": "VA",
       "flag": "🇻🇦"
@@ -1025,7 +1025,7 @@
       "region": "Southern Europe",
       "capital": "Ljubljana",
       "largest_city": "Ljubljana",
-      "population": 2078938,
+      "population": 2100000,
       "area": 20273,
       "alpha2": "SI",
       "flag": "🇸🇮"
@@ -1037,7 +1037,7 @@
       "region": "Southern Europe",
       "capital": "Zagreb",
       "largest_city": "Zagreb",
-      "population": 4105267,
+      "population": 3800000,
       "area": 56594,
       "alpha2": "HR",
       "flag": "🇭🇷"
@@ -1049,7 +1049,7 @@
       "region": "Southern Europe",
       "capital": "Sarajevo",
       "largest_city": "Sarajevo",
-      "population": 3280819,
+      "population": 3200000,
       "area": 51197,
       "alpha2": "BA",
       "flag": "🇧🇦"
@@ -1061,7 +1061,7 @@
       "region": "Southern Europe",
       "capital": "Podgorica",
       "largest_city": "Podgorica",
-      "population": 628066,
+      "population": 620000,
       "area": 13812,
       "alpha2": "ME",
       "flag": "🇲🇪"
@@ -1073,7 +1073,7 @@
       "region": "Southern Europe",
       "capital": "Tirana",
       "largest_city": "Tirana",
-      "population": 2877797,
+      "population": 2800000,
       "area": 28748,
       "alpha2": "AL",
       "flag": "🇦🇱"
@@ -1085,7 +1085,7 @@
       "region": "Southern Europe",
       "capital": "Skopje",
       "largest_city": "Skopje",
-      "population": 2083374,
+      "population": 1800000,
       "area": 25713,
       "alpha2": "MK",
       "flag": "🇲🇰"
@@ -1097,7 +1097,7 @@
       "region": "Southern Europe",
       "capital": "Athens",
       "largest_city": "Athens",
-      "population": 10423054,
+      "population": 10000000,
       "area": 131957,
       "alpha2": "GR",
       "flag": "🇬🇷"
@@ -1109,7 +1109,7 @@
       "region": "Southern Europe",
       "capital": "Valletta",
       "largest_city": "Birkirkara",
-      "population": 441543,
+      "population": 540000,
       "area": 316,
       "alpha2": "MT",
       "flag": "🇲🇹"
@@ -1121,7 +1121,7 @@
       "region": "Eastern Europe",
       "capital": "Bucharest",
       "largest_city": "Bucharest",
-      "population": 19237691,
+      "population": 19000000,
       "area": 238391,
       "alpha2": "RO",
       "flag": "🇷🇴"
@@ -1133,7 +1133,7 @@
       "region": "Eastern Europe",
       "capital": "Sofia",
       "largest_city": "Sofia",
-      "population": 6948445,
+      "population": 6500000,
       "area": 110879,
       "alpha2": "BG",
       "flag": "🇧🇬"
@@ -1145,7 +1145,7 @@
       "region": "Eastern Europe",
       "capital": "Belgrade",
       "largest_city": "Belgrade",
-      "population": 6908224,
+      "population": 7000000,
       "area": 88361,
       "alpha2": "RS",
       "flag": "🇷🇸"
@@ -1169,7 +1169,7 @@
       "region": "Eastern Europe",
       "capital": "Chișinău",
       "largest_city": "Chișinău",
-      "population": 2657637,
+      "population": 2500000,
       "area": 33846,
       "alpha2": "MD",
       "flag": "🇲🇩"
@@ -1181,7 +1181,7 @@
       "region": "Eastern Europe",
       "capital": "Kyiv",
       "largest_city": "Kyiv",
-      "population": 43733762,
+      "population": 37000000,
       "area": 603500,
       "alpha2": "UA",
       "flag": "🇺🇦"
@@ -1205,7 +1205,7 @@
       "region": "Middle East",
       "capital": "Ankara",
       "largest_city": "Istanbul",
-      "population": 84339067,
+      "population": 86000000,
       "area": 783562,
       "alpha2": "TR",
       "flag": "🇹🇷"
@@ -1217,7 +1217,7 @@
       "region": "Middle East",
       "capital": "Nicosia",
       "largest_city": "Nicosia",
-      "population": 1207359,
+      "population": 1300000,
       "area": 9251,
       "alpha2": "CY",
       "flag": "🇨🇾"
@@ -1229,7 +1229,7 @@
       "region": "Middle East",
       "capital": "Beirut",
       "largest_city": "Beirut",
-      "population": 6825445,
+      "population": 5500000,
       "area": 10452,
       "alpha2": "LB",
       "flag": "🇱🇧"
@@ -1241,7 +1241,7 @@
       "region": "Middle East",
       "capital": "Damascus",
       "largest_city": "Aleppo",
-      "population": 22125249,
+      "population": 23000000,
       "area": 185180,
       "alpha2": "SY",
       "flag": "🇸🇾"
@@ -1253,7 +1253,7 @@
       "region": "Middle East",
       "capital": "Jerusalem",
       "largest_city": "Jerusalem",
-      "population": 8655535,
+      "population": 10000000,
       "area": 20770,
       "alpha2": "IL",
       "flag": "🇮🇱"
@@ -1265,7 +1265,7 @@
       "region": "Middle East",
       "capital": "Amman",
       "largest_city": "Amman",
-      "population": 10203134,
+      "population": 11000000,
       "area": 89342,
       "alpha2": "JO",
       "flag": "🇯🇴"
@@ -1277,7 +1277,7 @@
       "region": "Middle East",
       "capital": "Baghdad",
       "largest_city": "Baghdad",
-      "population": 40222493,
+      "population": 45000000,
       "area": 438317,
       "alpha2": "IQ",
       "flag": "🇮🇶"
@@ -1289,7 +1289,7 @@
       "region": "Middle East",
       "capital": "Kuwait City",
       "largest_city": "Kuwait City",
-      "population": 4270571,
+      "population": 4500000,
       "area": 17818,
       "alpha2": "KW",
       "flag": "🇰🇼"
@@ -1301,7 +1301,7 @@
       "region": "Middle East",
       "capital": "Riyadh",
       "largest_city": "Riyadh",
-      "population": 34813871,
+      "population": 37000000,
       "area": 2149690,
       "alpha2": "SA",
       "flag": "🇸🇦"
@@ -1313,7 +1313,7 @@
       "region": "Middle East",
       "capital": "Manama",
       "largest_city": "Manama",
-      "population": 1701575,
+      "population": 1500000,
       "area": 765,
       "alpha2": "BH",
       "flag": "🇧🇭"
@@ -1325,7 +1325,7 @@
       "region": "Middle East",
       "capital": "Doha",
       "largest_city": "Doha",
-      "population": 2881053,
+      "population": 3000000,
       "area": 11586,
       "alpha2": "QA",
       "flag": "🇶🇦"
@@ -1349,7 +1349,7 @@
       "region": "Middle East",
       "capital": "Muscat",
       "largest_city": "Muscat",
-      "population": 5106626,
+      "population": 5000000,
       "area": 309500,
       "alpha2": "OM",
       "flag": "🇴🇲"
@@ -1361,7 +1361,7 @@
       "region": "Middle East",
       "capital": "Sana'a",
       "largest_city": "Sana'a",
-      "population": 29825964,
+      "population": 34000000,
       "area": 527968,
       "alpha2": "YE",
       "flag": "🇾🇪"
@@ -1373,7 +1373,7 @@
       "region": "Middle East",
       "capital": "Tehran",
       "largest_city": "Tehran",
-      "population": 83992949,
+      "population": 90000000,
       "area": 1648195,
       "alpha2": "IR",
       "flag": "🇮🇷"
@@ -1385,7 +1385,7 @@
       "region": "Central Asia",
       "capital": "Tbilisi",
       "largest_city": "Tbilisi",
-      "population": 3989167,
+      "population": 3700000,
       "area": 69700,
       "alpha2": "GE",
       "flag": "🇬🇪"
@@ -1397,7 +1397,7 @@
       "region": "Central Asia",
       "capital": "Yerevan",
       "largest_city": "Yerevan",
-      "population": 2963243,
+      "population": 2800000,
       "area": 29743,
       "alpha2": "AM",
       "flag": "🇦🇲"
@@ -1409,7 +1409,7 @@
       "region": "Central Asia",
       "capital": "Baku",
       "largest_city": "Baku",
-      "population": 10139177,
+      "population": 10000000,
       "area": 86600,
       "alpha2": "AZ",
       "flag": "🇦🇿"
@@ -1421,7 +1421,7 @@
       "region": "Central Asia",
       "capital": "Astana",
       "largest_city": "Almaty",
-      "population": 18776707,
+      "population": 20000000,
       "area": 2724900,
       "alpha2": "KZ",
       "flag": "🇰🇿"
@@ -1433,7 +1433,7 @@
       "region": "Central Asia",
       "capital": "Ashgabat",
       "largest_city": "Ashgabat",
-      "population": 6031200,
+      "population": 6500000,
       "area": 488100,
       "alpha2": "TM",
       "flag": "🇹🇲"
@@ -1445,7 +1445,7 @@
       "region": "Central Asia",
       "capital": "Tashkent",
       "largest_city": "Tashkent",
-      "population": 33469203,
+      "population": 36000000,
       "area": 448978,
       "alpha2": "UZ",
       "flag": "🇺🇿"
@@ -1457,7 +1457,7 @@
       "region": "Central Asia",
       "capital": "Dushanbe",
       "largest_city": "Dushanbe",
-      "population": 9537645,
+      "population": 10000000,
       "area": 143100,
       "alpha2": "TJ",
       "flag": "🇹🇯"
@@ -1469,7 +1469,7 @@
       "region": "Central Asia",
       "capital": "Bishkek",
       "largest_city": "Bishkek",
-      "population": 6524195,
+      "population": 7000000,
       "area": 199951,
       "alpha2": "KG",
       "flag": "🇰🇬"
@@ -1481,7 +1481,7 @@
       "region": "Central Asia",
       "capital": "Kabul",
       "largest_city": "Kabul",
-      "population": 38928346,
+      "population": 43000000,
       "area": 652230,
       "alpha2": "AF",
       "flag": "🇦🇫"
@@ -1493,7 +1493,7 @@
       "region": "South Asia",
       "capital": "Islamabad",
       "largest_city": "Karachi",
-      "population": 220892340,
+      "population": 240000000,
       "area": 881912,
       "alpha2": "PK",
       "flag": "🇵🇰"
@@ -1505,7 +1505,7 @@
       "region": "South Asia",
       "capital": "New Delhi",
       "largest_city": "Mumbai",
-      "population": 1380004385,
+      "population": 1463000000,
       "area": 3287263,
       "alpha2": "IN",
       "flag": "🇮🇳"
@@ -1517,7 +1517,7 @@
       "region": "South Asia",
       "capital": "Kathmandu",
       "largest_city": "Kathmandu",
-      "population": 29136808,
+      "population": 31000000,
       "area": 147516,
       "alpha2": "NP",
       "flag": "🇳🇵"
@@ -1529,7 +1529,7 @@
       "region": "South Asia",
       "capital": "Thimphu",
       "largest_city": "Thimphu",
-      "population": 771608,
+      "population": 790000,
       "area": 38394,
       "alpha2": "BT",
       "flag": "🇧🇹"
@@ -1541,7 +1541,7 @@
       "region": "South Asia",
       "capital": "Dhaka",
       "largest_city": "Dhaka",
-      "population": 164689383,
+      "population": 175000000,
       "area": 147570,
       "alpha2": "BD",
       "flag": "🇧🇩"
@@ -1553,7 +1553,7 @@
       "region": "South Asia",
       "capital": "Sri Jayawardenepura Kotte",
       "largest_city": "Colombo",
-      "population": 21413249,
+      "population": 22000000,
       "area": 65610,
       "alpha2": "LK",
       "flag": "🇱🇰"
@@ -1565,7 +1565,7 @@
       "region": "South Asia",
       "capital": "Malé",
       "largest_city": "Malé",
-      "population": 540544,
+      "population": 520000,
       "area": 298,
       "alpha2": "MV",
       "flag": "🇲🇻"
@@ -1577,7 +1577,7 @@
       "region": "Southeast Asia",
       "capital": "Naypyidaw",
       "largest_city": "Yangon",
-      "population": 54409800,
+      "population": 55000000,
       "area": 676578,
       "alpha2": "MM",
       "flag": "🇲🇲"
@@ -1589,7 +1589,7 @@
       "region": "Southeast Asia",
       "capital": "Bangkok",
       "largest_city": "Bangkok",
-      "population": 69799978,
+      "population": 72000000,
       "area": 513120,
       "alpha2": "TH",
       "flag": "🇹🇭"
@@ -1601,7 +1601,7 @@
       "region": "Southeast Asia",
       "capital": "Vientiane",
       "largest_city": "Vientiane",
-      "population": 7275560,
+      "population": 8000000,
       "area": 236800,
       "alpha2": "LA",
       "flag": "🇱🇦"
@@ -1613,7 +1613,7 @@
       "region": "Southeast Asia",
       "capital": "Hanoi",
       "largest_city": "Ho Chi Minh City",
-      "population": 97338579,
+      "population": 100000000,
       "area": 331212,
       "alpha2": "VN",
       "flag": "🇻🇳"
@@ -1625,7 +1625,7 @@
       "region": "Southeast Asia",
       "capital": "Phnom Penh",
       "largest_city": "Phnom Penh",
-      "population": 16718965,
+      "population": 17000000,
       "area": 181035,
       "alpha2": "KH",
       "flag": "🇰🇭"
@@ -1637,7 +1637,7 @@
       "region": "Southeast Asia",
       "capital": "Kuala Lumpur",
       "largest_city": "Kuala Lumpur",
-      "population": 32365999,
+      "population": 34000000,
       "area": 330803,
       "alpha2": "MY",
       "flag": "🇲🇾"
@@ -1649,7 +1649,7 @@
       "region": "Southeast Asia",
       "capital": "Singapore",
       "largest_city": "Singapore",
-      "population": 5850342,
+      "population": 6000000,
       "area": 728,
       "alpha2": "SG",
       "flag": "🇸🇬"
@@ -1661,7 +1661,7 @@
       "region": "Southeast Asia",
       "capital": "Bandar Seri Begawan",
       "largest_city": "Bandar Seri Begawan",
-      "population": 437479,
+      "population": 450000,
       "area": 5765,
       "alpha2": "BN",
       "flag": "🇧🇳"
@@ -1673,7 +1673,7 @@
       "region": "Southeast Asia",
       "capital": "Jakarta",
       "largest_city": "Jakarta",
-      "population": 273523615,
+      "population": 283000000,
       "area": 1904569,
       "alpha2": "ID",
       "flag": "🇮🇩"
@@ -1685,7 +1685,7 @@
       "region": "Southeast Asia",
       "capital": "Manila",
       "largest_city": "Quezon City",
-      "population": 109581078,
+      "population": 119000000,
       "area": 300000,
       "alpha2": "PH",
       "flag": "🇵🇭"
@@ -1697,7 +1697,7 @@
       "region": "Southeast Asia",
       "capital": "Dili",
       "largest_city": "Dili",
-      "population": 1318445,
+      "population": 1400000,
       "area": 14874,
       "alpha2": "TL",
       "flag": "🇹🇱"
@@ -1709,7 +1709,7 @@
       "region": "East Asia",
       "capital": "Beijing",
       "largest_city": "Shanghai",
-      "population": 1402112000,
+      "population": 1408000000,
       "area": 9596961,
       "alpha2": "CN",
       "flag": "🇨🇳"
@@ -1733,7 +1733,7 @@
       "region": "East Asia",
       "capital": "Ulaanbaatar",
       "largest_city": "Ulaanbaatar",
-      "population": 3278290,
+      "population": 3500000,
       "area": 1564110,
       "alpha2": "MN",
       "flag": "🇲🇳"
@@ -1745,7 +1745,7 @@
       "region": "East Asia",
       "capital": "Pyongyang",
       "largest_city": "Pyongyang",
-      "population": 25778815,
+      "population": 26000000,
       "area": 120538,
       "alpha2": "KP",
       "flag": "🇰🇵"
@@ -1757,7 +1757,7 @@
       "region": "East Asia",
       "capital": "Seoul",
       "largest_city": "Seoul",
-      "population": 51628117,
+      "population": 52000000,
       "area": 100210,
       "alpha2": "KR",
       "flag": "🇰🇷"
@@ -1769,7 +1769,7 @@
       "region": "East Asia",
       "capital": "Tokyo",
       "largest_city": "Tokyo",
-      "population": 126476461,
+      "population": 123000000,
       "area": 377975,
       "alpha2": "JP",
       "flag": "🇯🇵"
@@ -1781,7 +1781,7 @@
       "region": "Russia & Caucasus",
       "capital": "Moscow",
       "largest_city": "Moscow",
-      "population": 144104080,
+      "population": 143000000,
       "area": 17098242,
       "alpha2": "RU",
       "flag": "🇷🇺"
@@ -1793,7 +1793,7 @@
       "region": "North & Central America",
       "capital": "Ottawa",
       "largest_city": "Toronto",
-      "population": 37742154,
+      "population": 41000000,
       "area": 9984670,
       "alpha2": "CA",
       "flag": "🇨🇦"
@@ -1805,7 +1805,7 @@
       "region": "North & Central America",
       "capital": "Washington, D.C.",
       "largest_city": "New York City",
-      "population": 331449281,
+      "population": 341000000,
       "area": 9372610,
       "alpha2": "US",
       "flag": "🇺🇸"
@@ -1817,7 +1817,7 @@
       "region": "North & Central America",
       "capital": "Mexico City",
       "largest_city": "Mexico City",
-      "population": 128932753,
+      "population": 133000000,
       "area": 1964375,
       "alpha2": "MX",
       "flag": "🇲🇽"
@@ -1829,7 +1829,7 @@
       "region": "North & Central America",
       "capital": "Guatemala City",
       "largest_city": "Guatemala City",
-      "population": 16858333,
+      "population": 18000000,
       "area": 108889,
       "alpha2": "GT",
       "flag": "🇬🇹"
@@ -1841,7 +1841,7 @@
       "region": "North & Central America",
       "capital": "Belmopan",
       "largest_city": "Belize City",
-      "population": 397628,
+      "population": 410000,
       "area": 22966,
       "alpha2": "BZ",
       "flag": "🇧🇿"
@@ -1853,7 +1853,7 @@
       "region": "North & Central America",
       "capital": "Tegucigalpa",
       "largest_city": "Tegucigalpa",
-      "population": 9904607,
+      "population": 10000000,
       "area": 112492,
       "alpha2": "HN",
       "flag": "🇭🇳"
@@ -1865,7 +1865,7 @@
       "region": "North & Central America",
       "capital": "San Salvador",
       "largest_city": "San Salvador",
-      "population": 6486205,
+      "population": 6500000,
       "area": 21041,
       "alpha2": "SV",
       "flag": "🇸🇻"
@@ -1877,7 +1877,7 @@
       "region": "North & Central America",
       "capital": "Managua",
       "largest_city": "Managua",
-      "population": 6624554,
+      "population": 7000000,
       "area": 130373,
       "alpha2": "NI",
       "flag": "🇳🇮"
@@ -1889,7 +1889,7 @@
       "region": "North & Central America",
       "capital": "San José",
       "largest_city": "San José",
-      "population": 5094118,
+      "population": 5200000,
       "area": 51100,
       "alpha2": "CR",
       "flag": "🇨🇷"
@@ -1901,7 +1901,7 @@
       "region": "North & Central America",
       "capital": "Panama City",
       "largest_city": "Panama City",
-      "population": 4314767,
+      "population": 4500000,
       "area": 75417,
       "alpha2": "PA",
       "flag": "🇵🇦"
@@ -1913,7 +1913,7 @@
       "region": "Caribbean",
       "capital": "Havana",
       "largest_city": "Havana",
-      "population": 11326616,
+      "population": 11000000,
       "area": 109884,
       "alpha2": "CU",
       "flag": "🇨🇺"
@@ -1925,7 +1925,7 @@
       "region": "Caribbean",
       "capital": "Port-au-Prince",
       "largest_city": "Port-au-Prince",
-      "population": 11402528,
+      "population": 12000000,
       "area": 27750,
       "alpha2": "HT",
       "flag": "🇭🇹"
@@ -1937,7 +1937,7 @@
       "region": "Caribbean",
       "capital": "Santo Domingo",
       "largest_city": "Santo Domingo",
-      "population": 10847910,
+      "population": 11000000,
       "area": 48671,
       "alpha2": "DO",
       "flag": "🇩🇴"
@@ -1949,7 +1949,7 @@
       "region": "Caribbean",
       "capital": "Kingston",
       "largest_city": "Kingston",
-      "population": 2961167,
+      "population": 2800000,
       "area": 10991,
       "alpha2": "JM",
       "flag": "🇯🇲"
@@ -1961,7 +1961,7 @@
       "region": "Caribbean",
       "capital": "Port of Spain",
       "largest_city": "Chaguanas",
-      "population": 1399488,
+      "population": 1400000,
       "area": 5130,
       "alpha2": "TT",
       "flag": "🇹🇹"
@@ -1973,7 +1973,7 @@
       "region": "Caribbean",
       "capital": "Bridgetown",
       "largest_city": "Bridgetown",
-      "population": 287375,
+      "population": 280000,
       "area": 430,
       "alpha2": "BB",
       "flag": "🇧🇧"
@@ -1985,7 +1985,7 @@
       "region": "Caribbean",
       "capital": "Castries",
       "largest_city": "Castries",
-      "population": 183627,
+      "population": 180000,
       "area": 616,
       "alpha2": "LC",
       "flag": "🇱🇨"
@@ -1997,7 +1997,7 @@
       "region": "Caribbean",
       "capital": "Kingstown",
       "largest_city": "Kingstown",
-      "population": 110940,
+      "population": 110000,
       "area": 389,
       "alpha2": "VC",
       "flag": "🇻🇨"
@@ -2009,7 +2009,7 @@
       "region": "Caribbean",
       "capital": "St. George's",
       "largest_city": "St. George's",
-      "population": 112523,
+      "population": 125000,
       "area": 344,
       "alpha2": "GD",
       "flag": "🇬🇩"
@@ -2021,7 +2021,7 @@
       "region": "Caribbean",
       "capital": "St. John's",
       "largest_city": "St. John's",
-      "population": 97929,
+      "population": 100000,
       "area": 442,
       "alpha2": "AG",
       "flag": "🇦🇬"
@@ -2033,7 +2033,7 @@
       "region": "Caribbean",
       "capital": "Basseterre",
       "largest_city": "Basseterre",
-      "population": 53199,
+      "population": 47000,
       "area": 261,
       "alpha2": "KN",
       "flag": "🇰🇳"
@@ -2045,7 +2045,7 @@
       "region": "Caribbean",
       "capital": "Roseau",
       "largest_city": "Roseau",
-      "population": 71986,
+      "population": 73000,
       "area": 751,
       "alpha2": "DM",
       "flag": "🇩🇲"
@@ -2057,7 +2057,7 @@
       "region": "Caribbean",
       "capital": "Nassau",
       "largest_city": "Nassau",
-      "population": 393248,
+      "population": 410000,
       "area": 13943,
       "alpha2": "BS",
       "flag": "🇧🇸"
@@ -2069,7 +2069,7 @@
       "region": "South America",
       "capital": "Bogotá",
       "largest_city": "Bogotá",
-      "population": 50882891,
+      "population": 52000000,
       "area": 1141748,
       "alpha2": "CO",
       "flag": "🇨🇴"
@@ -2081,7 +2081,7 @@
       "region": "South America",
       "capital": "Caracas",
       "largest_city": "Caracas",
-      "population": 28436000,
+      "population": 29000000,
       "area": 916445,
       "alpha2": "VE",
       "flag": "🇻🇪"
@@ -2093,7 +2093,7 @@
       "region": "South America",
       "capital": "Georgetown",
       "largest_city": "Georgetown",
-      "population": 786552,
+      "population": 810000,
       "area": 214969,
       "alpha2": "GY",
       "flag": "🇬🇾"
@@ -2105,7 +2105,7 @@
       "region": "South America",
       "capital": "Paramaribo",
       "largest_city": "Paramaribo",
-      "population": 586632,
+      "population": 620000,
       "area": 163820,
       "alpha2": "SR",
       "flag": "🇸🇷"
@@ -2117,7 +2117,7 @@
       "region": "South America",
       "capital": "Brasília",
       "largest_city": "São Paulo",
-      "population": 212559417,
+      "population": 217000000,
       "area": 8515767,
       "alpha2": "BR",
       "flag": "🇧🇷"
@@ -2129,7 +2129,7 @@
       "region": "South America",
       "capital": "Quito",
       "largest_city": "Guayaquil",
-      "population": 17643054,
+      "population": 18000000,
       "area": 256369,
       "alpha2": "EC",
       "flag": "🇪🇨"
@@ -2141,7 +2141,7 @@
       "region": "South America",
       "capital": "Lima",
       "largest_city": "Lima",
-      "population": 32971854,
+      "population": 34000000,
       "area": 1285216,
       "alpha2": "PE",
       "flag": "🇵🇪"
@@ -2153,7 +2153,7 @@
       "region": "South America",
       "capital": "Sucre",
       "largest_city": "Santa Cruz de la Sierra",
-      "population": 11673021,
+      "population": 12000000,
       "area": 1098581,
       "alpha2": "BO",
       "flag": "🇧🇴"
@@ -2165,7 +2165,7 @@
       "region": "South America",
       "capital": "Santiago",
       "largest_city": "Santiago",
-      "population": 19116201,
+      "population": 20000000,
       "area": 756102,
       "alpha2": "CL",
       "flag": "🇨🇱"
@@ -2177,7 +2177,7 @@
       "region": "South America",
       "capital": "Asunción",
       "largest_city": "Asunción",
-      "population": 7132538,
+      "population": 7000000,
       "area": 406752,
       "alpha2": "PY",
       "flag": "🇵🇾"
@@ -2189,7 +2189,7 @@
       "region": "South America",
       "capital": "Buenos Aires",
       "largest_city": "Buenos Aires",
-      "population": 45195774,
+      "population": 47000000,
       "area": 2780400,
       "alpha2": "AR",
       "flag": "🇦🇷"
@@ -2201,7 +2201,7 @@
       "region": "South America",
       "capital": "Montevideo",
       "largest_city": "Montevideo",
-      "population": 3473730,
+      "population": 3400000,
       "area": 176215,
       "alpha2": "UY",
       "flag": "🇺🇾"
@@ -2213,7 +2213,7 @@
       "region": "Oceania",
       "capital": "Canberra",
       "largest_city": "Sydney",
-      "population": 25499884,
+      "population": 27000000,
       "area": 7692024,
       "alpha2": "AU",
       "flag": "🇦🇺"
@@ -2225,7 +2225,7 @@
       "region": "Oceania",
       "capital": "Port Moresby",
       "largest_city": "Port Moresby",
-      "population": 8947024,
+      "population": 10000000,
       "area": 462840,
       "alpha2": "PG",
       "flag": "🇵🇬"
@@ -2237,7 +2237,7 @@
       "region": "Oceania",
       "capital": "Honiara",
       "largest_city": "Honiara",
-      "population": 686884,
+      "population": 740000,
       "area": 28896,
       "alpha2": "SB",
       "flag": "🇸🇧"
@@ -2249,7 +2249,7 @@
       "region": "Oceania",
       "capital": "Port Vila",
       "largest_city": "Port Vila",
-      "population": 307145,
+      "population": 330000,
       "area": 12189,
       "alpha2": "VU",
       "flag": "🇻🇺"
@@ -2261,7 +2261,7 @@
       "region": "Oceania",
       "capital": "Suva",
       "largest_city": "Suva",
-      "population": 896445,
+      "population": 930000,
       "area": 18274,
       "alpha2": "FJ",
       "flag": "🇫🇯"
@@ -2273,7 +2273,7 @@
       "region": "Oceania",
       "capital": "Wellington",
       "largest_city": "Auckland",
-      "population": 5084300,
+      "population": 5200000,
       "area": 268021,
       "alpha2": "NZ",
       "flag": "🇳🇿"
@@ -2285,7 +2285,7 @@
       "region": "Oceania",
       "capital": "Apia",
       "largest_city": "Apia",
-      "population": 198414,
+      "population": 220000,
       "area": 2842,
       "alpha2": "WS",
       "flag": "🇼🇸"
@@ -2297,7 +2297,7 @@
       "region": "Oceania",
       "capital": "Nukuʻalofa",
       "largest_city": "Nukuʻalofa",
-      "population": 105695,
+      "population": 105000,
       "area": 747,
       "alpha2": "TO",
       "flag": "🇹🇴"
@@ -2309,7 +2309,7 @@
       "region": "Oceania",
       "capital": "Tarawa",
       "largest_city": "Tarawa",
-      "population": 119449,
+      "population": 130000,
       "area": 811,
       "alpha2": "KI",
       "flag": "🇰🇮"
@@ -2321,7 +2321,7 @@
       "region": "Oceania",
       "capital": "Palikir",
       "largest_city": "Palikir",
-      "population": 115021,
+      "population": 110000,
       "area": 702,
       "alpha2": "FM",
       "flag": "🇫🇲"
@@ -2333,7 +2333,7 @@
       "region": "Oceania",
       "capital": "Majuro",
       "largest_city": "Majuro",
-      "population": 59190,
+      "population": 42000,
       "area": 181,
       "alpha2": "MH",
       "flag": "🇲🇭"
@@ -2345,7 +2345,7 @@
       "region": "Oceania",
       "capital": "Ngerulmud",
       "largest_city": "Koror",
-      "population": 18094,
+      "population": 18000,
       "area": 459,
       "alpha2": "PW",
       "flag": "🇵🇼"
@@ -2357,7 +2357,7 @@
       "region": "Oceania",
       "capital": "Yaren",
       "largest_city": "Yaren",
-      "population": 10824,
+      "population": 11000,
       "area": 21,
       "alpha2": "NR",
       "flag": "🇳🇷"
@@ -2369,7 +2369,7 @@
       "region": "Oceania",
       "capital": "Funafuti",
       "largest_city": "Funafuti",
-      "population": 11792,
+      "population": 11000,
       "area": 26,
       "alpha2": "TV",
       "flag": "🇹🇻"

@@ -1,5 +1,5 @@
-import { useRef, useEffect, useState } from 'react';
-import useGameStore, { GEOPASS_REWARDS } from '../store/gameStore';
+import { useRef, useEffect, useState, useMemo } from 'react';
+import useGameStore, { GEOPASS_REWARDS, countriesData } from '../store/gameStore';
 import PackOpening from './PackOpening';
 import CountryPick from './CountryPick';
 
@@ -32,7 +32,7 @@ function rewardLabel(reward) {
     }
     case 'countryPack': return 'Pack';
     case 'countryPick': return 'Pick 1/3';
-    case 'specialPick': return '🇫🇷🇬🇧🇺🇸';
+    case 'specialPick': return 'Pick!';
     case 'levelUp': return `+${reward.levels} Lv`;
     default: return '';
   }
@@ -45,11 +45,18 @@ function isRareReward(reward) {
 
 export default function GeoPassView() {
   const {
-    geopassCredits, geopassTier, geopassPlusActive, geopassClaimed,
-    claimGeopassReward, toggleGeopassPlus,
+    geopassCredits, geopassTier, geopassPlusActive, geopassClaimed, inventory,
+    claimGeopassReward, toggleGeopassPlus, getSeasonSpecialPick: getSpecialPick,
   } = useGameStore();
 
   const { openPack } = useGameStore();
+
+  // Get this season's special pick countries (recalculates when inventory changes)
+  const specialPickIds = useMemo(() => getSpecialPick(), [inventory]);
+  const specialPickCountries = useMemo(() =>
+    specialPickIds.map(id => countriesData.countries.find(c => c.id === id)).filter(Boolean),
+    [specialPickIds]
+  );
   const [rewardQueue, setRewardQueue] = useState([]);
   const roadRef = useRef(null);
   const nextRewardIdRef = useRef(1);
@@ -123,9 +130,9 @@ export default function GeoPassView() {
             <div className="geopass-featured-badge">GeoPass+</div>
             <div className="geopass-featured-icon">🌟</div>
             <div className="geopass-featured-title">Special Pick</div>
-            <div className="geopass-featured-flags">🇫🇷 🇬🇧 🇺🇸</div>
+            <div className="geopass-featured-flags">{specialPickCountries.map(c => c.flag).join(' ')}</div>
             <div className="geopass-featured-desc">
-              Choose France, UK, or USA
+              Choose {specialPickCountries.map(c => c.name).join(', ')}
             </div>
             <div className="geopass-featured-tier">
               Tier {specialPickTier?.tier || 15}
@@ -146,9 +153,17 @@ export default function GeoPassView() {
         <div className="geopass-info">
           <div className="geopass-info-row">
             <div className="geopass-credits">🎫 {geopassCredits} Credits</div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Tiers unlock automatically every 300 credits
+            <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+              Tiers unlock every 300 credits
             </div>
+          </div>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+            ⏳ Season resets {(() => {
+              const now = new Date();
+              const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+              const days = Math.ceil((nextMonth - now) / (1000 * 60 * 60 * 24));
+              return `in ${days} day${days !== 1 ? 's' : ''}`;
+            })()}
           </div>
           {/* Progress bar */}
           <div className="geopass-progress">

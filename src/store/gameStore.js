@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import countriesData from '../data/countries.json';
 import { EASY_COUNTRIES, NORMAL_COUNTRIES } from '../data/quiz-pools.js';
 import { EXCHANGE_RECIPES, EXCHANGE_EXCLUSIVE_IDS } from '../data/exchange-recipes.js';
-import { GEOPASS_REWARDS } from '../data/geopass-rewards.js';
+import { GEOPASS_REWARDS, getCurrentSeasonKey, getSeasonSpecialPick } from '../data/geopass-rewards.js';
 import { saveUserData } from './firestoreSync';
 
 const STARTING_COINS = 0;
@@ -760,6 +760,7 @@ const useGameStore = create(
             geopassTier: 0,
             geopassPlusActive: false,
             geopassClaimed: { free: [], plus: [] },
+            geopassSeasonKey: getCurrentSeasonKey(),
             exchangeTokens: 0,
             wildcards: { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 },
             quizCategory: 'general',
@@ -1141,15 +1142,53 @@ const useGameStore = create(
                         break;
                     case 'countryPack':
                     case 'countryPick':
-                    case 'specialPick':
                         // UI handles these — just return the reward
                         break;
+                    case 'specialPick':
+                        // Override with this season's dynamic picks (inventory-aware)
+                        return { ...reward, options: get().getSeasonSpecialPick() };
                 }
 
                 return reward;
             },
 
             toggleGeopassPlus: () => set((state) => ({ geopassPlusActive: !state.geopassPlusActive })),
+
+            // GeoPass season reset — call on every login / app load
+            checkGeopassSeason: () => {
+                const state = get();
+                const currentSeason = getCurrentSeasonKey();
+                if (state.geopassSeasonKey && state.geopassSeasonKey === currentSeason) return false;
+                // New season — reset GeoPass progress and expire Plus
+                set({
+                    geopassCredits: 0,
+                    geopassTier: 0,
+                    geopassPlusActive: false,
+                    geopassClaimed: { free: [], plus: [] },
+                    geopassSeasonKey: currentSeason,
+                });
+                return true; // indicates a reset happened
+            },
+
+            // Get the current season's special pick countries (filters out owned, prioritizes best)
+            getSeasonSpecialPick: () => {
+                const state = get();
+                const seasonKey = state.geopassSeasonKey || getCurrentSeasonKey();
+                return getSeasonSpecialPick(seasonKey, state.inventory);
+            },
+
+            // DEV: Force GeoPass season reset (for testing)
+            forceGeopassReset: () => {
+                set({
+                    geopassCredits: 0,
+                    geopassTier: 0,
+                    geopassPlusActive: false,
+                    geopassClaimed: { free: [], plus: [] },
+                    geopassSeasonKey: getCurrentSeasonKey(),
+                });
+                const state = get();
+                if (state._uid) saveUserData(state._uid, state);
+            },
 
             // Quiz settings
             setQuizCategory: (cat) => set({ quizCategory: cat }),
@@ -1285,7 +1324,7 @@ const useGameStore = create(
                 if (!data) return;
                 const fields = [
                     'coins', 'inventory', 'colorMap', 'level', 'levelPoints',
-                    'geopassCredits', 'geopassTier', 'geopassPlusActive', 'geopassClaimed',
+                    'geopassCredits', 'geopassTier', 'geopassPlusActive', 'geopassClaimed', 'geopassSeasonKey',
                     'exchangeTokens', 'wildcards', 'quizCategory', 'quizDifficulty', 'packAlgo',
                     'mapRegion',
                 ];
@@ -1334,6 +1373,7 @@ const useGameStore = create(
                     geopassTier: 0,
                     geopassPlusActive: false,
                     geopassClaimed: { free: [], plus: [] },
+                    geopassSeasonKey: getCurrentSeasonKey(),
                     exchangeTokens: 0,
                     wildcards: { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 },
                     quizCategory: 'general',
@@ -1415,6 +1455,9 @@ useGameStore.subscribe((state) => {
         saveUserData(state._uid, state);
     }
 });
+
+// Expose store on window for dev/testing (e.g. window.store.getState().forceGeopassReset())
+if (typeof window !== 'undefined') window.store = useGameStore;
 
 export { countriesData, EXCHANGE_EXCLUSIVE_IDS, EXCHANGE_RECIPES, GEOPASS_REWARDS, lpRequiredForLevel };
 export default useGameStore;

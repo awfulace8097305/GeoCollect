@@ -14,7 +14,7 @@ import CountryPick from './components/CountryPick';
 
 function App() {
   const { user, logout } = useAuth();
-  const { coins, exchangeTokens, currentView, setView, clearData, pendingLevelRewards, clearLevelRewards, setUid, loadFromFirestore } = useGameStore();
+  const { coins, exchangeTokens, currentView, setView, clearData, pendingLevelRewards, clearLevelRewards, setUid, loadFromFirestore, geopassCredits, checkGeopassSeason } = useGameStore();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [rewardQueue, setRewardQueue] = useState([]);
@@ -32,6 +32,11 @@ function App() {
     loadUserData(user.uid).then(async (data) => {
       if (data) {
         loadFromFirestore(data);
+        // Check if GeoPass season has reset (monthly)
+        const didReset = checkGeopassSeason();
+        if (didReset) {
+          await saveUserDataNow(user.uid, useGameStore.getState());
+        }
         // Backfill mapRegion for existing users who signed up before this feature
         if (!data.mapRegion) {
           const region = await detectMapRegion();
@@ -131,64 +136,80 @@ function App() {
           }
         }}
       />
-      <nav className="navbar">
-        <div className="navbar-brand" onClick={() => setView('dashboard')}>
-          <span className="globe-icon">🌍</span>
-          GeoCollect
-        </div>
-
-        <div className="navbar-nav">
-          <button
-            className={`nav-btn ${currentView === 'dashboard' ? 'active' : ''}`}
-            onClick={() => setView('dashboard')}
-          >
-            🗺️ <span>Map</span>
-          </button>
-          <button
-            className={`nav-btn ${currentView === 'quiz' ? 'active' : ''}`}
-            onClick={handlePlayClick}
-          >
-            🧠 <span>Play</span>
-          </button>
-          <button
-            className={`nav-btn ${currentView === 'shop' ? 'active' : ''}`}
-            onClick={() => setView('shop')}
-          >
-            🛒 <span>Shop</span>
-          </button>
-          <button
-            className={`nav-btn ${currentView === 'inventory' ? 'active' : ''}`}
-            onClick={() => setView('inventory')}
-          >
-            🎒 <span>Inventory</span>
-          </button>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div className="token-display">
-            <span>🔄</span>
-            {exchangeTokens}
+      {(currentView === 'inventory' || currentView === 'shop') ? (
+        <nav className="ps-navbar">
+          <span className="ps-navbar-brand" onClick={() => setView('dashboard')}>✈ GeoCollect</span>
+          <div className="ps-navbar-tabs">
+            <button className={`ps-nav-tab ${currentView === 'dashboard' ? 'active' : ''}`} onClick={() => setView('dashboard')}>Map</button>
+            <button className={`ps-nav-tab ${currentView === 'quiz' ? 'active' : ''}`} onClick={handlePlayClick}>Play</button>
+            <button className={`ps-nav-tab ${currentView === 'shop' ? 'active' : ''}`} onClick={() => setView('shop')}>Shop</button>
+            <button className={`ps-nav-tab ${currentView === 'inventory' ? 'active' : ''}`} onClick={() => setView('inventory')}>Inventory</button>
           </div>
-          <div className="coin-display">
-            <span className="coin-icon">🪙</span>
-            {coins.toLocaleString()}
+          <div className="ps-navbar-pills">
+            <span className="ps-pill-tokens">🔄 {exchangeTokens}</span>
+            <span className="ps-pill-coins">🪙 {coins.toLocaleString()}</span>
           </div>
-          <button
-            className="clear-data-btn"
-            onClick={handleLogout}
-            title="Log out"
-          >
-            🚪
-          </button>
-          <button
-            className="clear-data-btn"
-            onClick={() => setShowClearConfirm(true)}
-            title="Clear all saved data (dev)"
-          >
-            🗑️
-          </button>
-        </div>
-      </nav>
+        </nav>
+      ) : (
+        <nav className="navbar">
+          <div className="navbar-brand" onClick={() => setView('dashboard')}>
+            <span className="globe-icon">🌍</span>
+            GeoCollect
+          </div>
+
+          <div className="navbar-nav">
+            <button
+              className={`nav-btn ${currentView === 'dashboard' ? 'active' : ''}`}
+              onClick={() => setView('dashboard')}
+            >
+              🗺️ <span>Map</span>
+            </button>
+            <button
+              className={`nav-btn ${currentView === 'quiz' ? 'active' : ''}`}
+              onClick={handlePlayClick}
+            >
+              🧠 <span>Play</span>
+            </button>
+            <button
+              className={`nav-btn ${currentView === 'shop' ? 'active' : ''}`}
+              onClick={() => setView('shop')}
+            >
+              🛒 <span>Shop</span>
+            </button>
+            <button
+              className={`nav-btn ${currentView === 'inventory' ? 'active' : ''}`}
+              onClick={() => setView('inventory')}
+            >
+              🎒 <span>Inventory</span>
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className="token-display">
+              <span>🔄</span>
+              {exchangeTokens}
+            </div>
+            <div className="coin-display">
+              <span className="coin-icon">🪙</span>
+              {coins.toLocaleString()}
+            </div>
+            <button
+              className="clear-data-btn"
+              onClick={handleLogout}
+              title="Log out"
+            >
+              🚪
+            </button>
+            <button
+              className="clear-data-btn"
+              onClick={() => setShowClearConfirm(true)}
+              title="Clear all saved data (dev)"
+            >
+              🗑️
+            </button>
+          </div>
+        </nav>
+      )}
 
       <main className="main-content">
         {currentView === 'dashboard' && <WorldMap />}

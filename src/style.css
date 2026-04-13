@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+
+@theme {
+  --font-sans: 'Outfit', sans-serif;
+
+  --color-teal-50: #f0fdfa;
+  --color-teal-100: #ccfbf1;
+  --color-teal-200: #99f6e4;
+  --color-teal-300: #5eead4;
+  --color-teal-400: #2dd4bf;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #0d9488;
+  --color-teal-700: #0f766e;
+  --color-teal-800: #115e59;
+  --color-teal-900: #134e4a;
+
+  --color-coral: #e63946;
+  --color-coral-light: #f87171;
+  --color-coral-dark: #c52d3a;
+
+  --color-passport-dark: #1a1a2e;
+  --color-paper: #faf9f6;
+  --color-gold: #f59e0b;
+  --color-border: #eeeeee;
+
+  --radius-card: 14px;
+  --radius-modal: 20px;
+  --radius-tooltip: 10px;
+
+  --shadow-glow: 0 0 40px rgba(13, 148, 136, 0.2);
+
+  --animate-float: float 3s ease-in-out infinite;
+  --animate-stamp-in: stampIn 0.15s ease-out;
+  --animate-shake: shake 0.2s ease-in-out;
+  --animate-score-float: scoreFloat 1s ease-out forwards;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes stampIn {
+    0% { transform: scale(1.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  @keyframes scoreFloat {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-30px); opacity: 0; }
+  }
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background-color: #faf9f6;
+  color: #1a1a2e;
+  -webkit-font-smoothing: antialiased;
+}

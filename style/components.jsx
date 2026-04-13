@@ -104,27 +104,27 @@ export function Cards() {
 // ============================================================
 export function Chips() {
   return (
-    <div className="flex flex-wrap gap-3 p-6">
+    <div className="flex flex-wrap items-center gap-3 p-6">
       {/* Category chip — active */}
-      <span className="bg-teal-600 text-white px-4 py-2 rounded-full text-sm font-semibold cursor-pointer">🌍 General</span>
+      <span className="inline-flex items-center bg-teal-600 text-white px-4 py-2 rounded-full text-sm font-semibold cursor-pointer">🌍 General</span>
       {/* Category chip — inactive */}
-      <span className="border-2 border-[#eee] text-slate-500 px-4 py-2 rounded-full text-sm font-semibold cursor-pointer hover:border-teal-300">🏛 Capitals</span>
+      <span className="inline-flex items-center border-2 border-[#eee] text-slate-500 px-4 py-2 rounded-full text-sm font-semibold cursor-pointer hover:border-teal-300">🏛 Capitals</span>
       {/* Difficulty — easy */}
-      <span className="bg-green-500 text-white px-4 py-2 rounded-full text-sm font-semibold">Easy</span>
+      <span className="inline-flex items-center bg-green-500 text-white px-4 py-2 rounded-full text-sm font-semibold">Easy</span>
       {/* Difficulty — hard */}
-      <span className="bg-[#e63946] text-white px-4 py-2 rounded-full text-sm font-semibold">Hard</span>
+      <span className="inline-flex items-center bg-[#e63946] text-white px-4 py-2 rounded-full text-sm font-semibold">Hard</span>
 
       {/* Currency pills */}
-      <span className="bg-amber-500/15 text-amber-500 rounded-[10px] px-3 py-1 text-xs font-bold">🪙 1,148</span>
-      <span className="bg-indigo-500/15 text-indigo-400 rounded-[10px] px-3 py-1 text-xs font-bold">🔄 89</span>
-      <span className="bg-rose-500/15 text-rose-500 rounded-[10px] px-3 py-1 text-xs font-bold">🎫 360</span>
+      <span className="inline-flex items-center bg-amber-500/15 text-amber-500 rounded-[10px] px-3 py-1 text-xs font-bold">🪙 1,148</span>
+      <span className="inline-flex items-center bg-indigo-500/15 text-indigo-400 rounded-[10px] px-3 py-1 text-xs font-bold">🔄 89</span>
+      <span className="inline-flex items-center bg-rose-500/15 text-rose-500 rounded-[10px] px-3 py-1 text-xs font-bold">🎫 360</span>
 
       {/* Owned badge */}
-      <span className="bg-green-100 text-green-600 text-[10px] font-bold px-2 py-0.5 rounded-full">Owned</span>
+      <span className="inline-flex items-center bg-green-100 text-green-600 text-[10px] font-bold px-2 py-0.5 rounded-full">Owned</span>
       {/* Duplicate badge */}
-      <span className="bg-teal-100 text-teal-600 text-[10px] font-bold px-2 py-0.5 rounded-full">x2</span>
+      <span className="inline-flex items-center bg-teal-100 text-teal-600 text-[10px] font-bold px-2 py-0.5 rounded-full">x2</span>
       {/* GeoPass+ badge */}
-      <span className="bg-violet-500 text-white text-[10px] font-bold px-3 py-1 rounded-full">GEOPASS+</span>
+      <span className="inline-flex items-center bg-violet-500 text-white text-[10px] font-bold px-3 py-1 rounded-full">GEOPASS+</span>
     </div>
   );
 }
@@ -372,9 +372,9 @@ export function PackGrid() {
 export function PackSealed() {
   return (
     <div className="fixed inset-0 bg-[#1a1a2e] flex flex-col items-center justify-center">
-      <div className="bg-white rounded-modal p-10 text-center shadow-[0_0_40px_rgba(13,148,136,0.2)] animate-float cursor-pointer">
-        <div className="text-6xl mb-3">📦</div>
-        <div className="text-sm font-bold text-[#1a1a2e]">General Pack</div>
+      <div className="text-center animate-float cursor-pointer drop-shadow-[0_0_40px_rgba(13,148,136,0.5)]">
+        <div className="text-7xl mb-3 drop-shadow-[0_0_24px_rgba(13,148,136,0.6)]">📦</div>
+        <div className="text-sm font-bold text-teal-300">General Pack</div>
       </div>
       <p className="text-white/60 text-sm font-semibold animate-pulse mt-6">Tap to open!</p>
     </div>

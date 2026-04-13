@@ -1,4 +1,59 @@
 // src/data/geopass-rewards.js
+
+// Desirable countries ranked by appeal (excludes exchange-exclusive: brazil, chad, uae, china, japan)
+// Ordered best → least so we always prioritize the top ones
+export const SPECIAL_PICK_POOL = [
+  'france', 'united_states', 'united_kingdom', 'italy', 'germany',
+  'australia', 'canada', 'spain', 'south_korea', 'switzerland',
+  'greece', 'norway', 'sweden', 'new_zealand', 'netherlands',
+  'portugal', 'argentina', 'mexico', 'india', 'turkey',
+  'egypt', 'russia', 'thailand', 'south_africa', 'indonesia',
+  'colombia', 'peru', 'iceland', 'ireland', 'austria',
+];
+
+// Returns 3 country IDs based on season + user inventory
+// Prioritizes better (higher-ranked) unowned countries
+// Allows duplicates only if ≤2 unowned remain in pool
+export function getSeasonSpecialPick(seasonKey, inventory = {}) {
+  const ownedSet = new Set(
+    Object.keys(inventory).filter(id => inventory[id] > 0)
+  );
+
+  const unowned = SPECIAL_PICK_POOL.filter(id => !ownedSet.has(id));
+
+  // If 3+ unowned, pick from unowned (prioritizing top-ranked)
+  // Take the top 10 unowned, then use month seed to shuffle and pick 3
+  // This keeps it rotating but still weighted toward the best
+  let pickPool;
+  if (unowned.length > 2) {
+    pickPool = unowned.slice(0, Math.min(10, unowned.length));
+  } else {
+    // 2 or fewer unowned — allow duplicates from the full pool
+    pickPool = [...unowned, ...SPECIAL_PICK_POOL.filter(id => !unowned.includes(id))];
+    pickPool = pickPool.slice(0, 10);
+  }
+
+  // Deterministic shuffle using season key
+  let hash = 0;
+  for (let i = 0; i < seasonKey.length; i++) {
+    hash = ((hash << 5) - hash + seasonKey.charCodeAt(i)) | 0;
+  }
+  hash = Math.abs(hash);
+
+  const shuffled = [...pickPool];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = (hash + i * 31) % (i + 1);
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled.slice(0, 3);
+}
+
+// Returns "YYYY-MM" string for the current month
+export function getCurrentSeasonKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export const GEOPASS_REWARDS = [
   {
     tier: 1,
