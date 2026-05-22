@@ -1,29 +1,61 @@
 import { useState, useEffect, useRef } from 'react';
-import { Toaster } from 'react-hot-toast';
+import toast, { Toaster } from 'react-hot-toast';
 import useGameStore from './store/gameStore';
 import { useAuth } from './AuthContext';
-import { loadUserData, saveUserData, saveUserDataNow } from './store/firestoreSync';
+import { confirmGeoPassCheckout, fetchGeoPassEntitlement } from './store/geopassBilling';
+import { confirmGeoPointsCheckout } from './store/geopointsBilling';
+import { loadUserData, saveUserData, saveUserDataNow } from './store/supabaseSync';
 import { detectMapRegion } from './utils/regionDetect';
 import WorldMap from './components/WorldMap';
 import ShopView from './components/ShopView';
 import QuizView from './components/QuizView';
 import InventoryView from './components/InventoryView';
+import CollectionsView from './components/CollectionsView';
 import AuthView from './components/AuthView';
+import PasswordSetupView from './components/PasswordSetupView';
 import PackOpening from './components/PackOpening';
 import CountryPick from './components/CountryPick';
 
+function isGoogleAuthUser(user) {
+  const provider = user?.app_metadata?.provider;
+  const providers = user?.app_metadata?.providers || [];
+  const identities = user?.identities || [];
+  return provider === 'google'
+    || providers.includes('google')
+    || identities.some((identity) => identity.provider === 'google');
+}
+
 function App() {
-  const { user, logout } = useAuth();
-  const { coins, exchangeTokens, currentView, setView, clearData, pendingLevelRewards, clearLevelRewards, setUid, loadFromFirestore, geopassCredits, checkGeopassSeason } = useGameStore();
+  const { user, logout, passwordRecovery } = useAuth();
+  const isMapPreviewRoute = window.location.pathname === '/map';
+  const [mapPreviewView, setMapPreviewView] = useState('dashboard');
+  const {
+    coins,
+    geoPoints,
+    levelUpPoints,
+    exchangeTokens,
+    currentView,
+    setView,
+    clearData,
+    pendingLevelRewards,
+    clearLevelRewards,
+    setUid,
+    setGeopassPlusActive,
+    loadFromFirestore,
+    geopassCredits,
+    checkGeopassSeason,
+  } = useGameStore();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showPasswordSetup, setShowPasswordSetup] = useState(false);
   const [rewardQueue, setRewardQueue] = useState([]);
   const nextRewardIdRef = useRef(1);
 
-  // Load user data from Firestore when auth state resolves
+  // Load user data when auth state resolves
   useEffect(() => {
     if (user === undefined) return; // still loading auth
     if (!user) {
+      setShowPasswordSetup(false);
       setLoading(false);
       return;
     }
@@ -37,24 +69,98 @@ function App() {
         if (didReset) {
           await saveUserDataNow(user.uid, useGameStore.getState());
         }
-        // Backfill mapRegion for existing users who signed up before this feature
-        if (!data.mapRegion) {
-          const region = await detectMapRegion();
+        // Refresh map region at login so the current IP determines the map version.
+        const region = await detectMapRegion();
+        if (data.mapRegion !== region) {
           useGameStore.setState({ mapRegion: region });
           saveUserData(user.uid, useGameStore.getState());
         }
       } else {
-        // New user — detect region from IP and lock it permanently
+        // New user — detect region from IP before the first save
         const region = await detectMapRegion();
+        clearData({ preserveAuth: true });
         useGameStore.setState({ mapRegion: region, _firestoreReady: true });
         saveUserData(user.uid, useGameStore.getState());
+        if (isGoogleAuthUser(user)) {
+          setShowPasswordSetup(true);
+        }
       }
+
+      try {
+        const entitlementActive = await fetchGeoPassEntitlement(user.uid);
+        setGeopassPlusActive(entitlementActive);
+      } catch (error) {
+        console.error('Failed to refresh GeoPass+ entitlement', error);
+      }
+
       setLoading(false);
     });
-  }, [user]);
+  }, [user, checkGeopassSeason, clearData, loadFromFirestore, setGeopassPlusActive, setUid]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const url = new URL(window.location.href);
+    const checkoutState = url.searchParams.get('checkout');
+    const sessionId = url.searchParams.get('session_id');
+    const purchaseType = url.searchParams.get('purchase');
+    if (!checkoutState) return;
+
+    let cancelled = false;
+
+    const finalize = async () => {
+      try {
+        if (checkoutState === 'success' && sessionId) {
+          if (purchaseType === 'geopoints') {
+            const outcome = await confirmGeoPointsCheckout(sessionId);
+            if (!cancelled) {
+              const refreshed = await loadUserData(user.uid);
+              if (refreshed) {
+                loadFromFirestore(refreshed);
+              }
+              toast.success(outcome?.synced ? 'GeoPoints added to your account.' : 'Payment received, but GeoPoints are still syncing.');
+            }
+          } else {
+            const active = await confirmGeoPassCheckout(sessionId);
+            if (!cancelled) {
+              setGeopassPlusActive(active);
+              toast.success(active ? 'GeoPass+ unlocked.' : 'Payment received, but GeoPass+ is still syncing.');
+            }
+          }
+        } else if (checkoutState === 'cancel' && !cancelled) {
+          toast(purchaseType === 'geopoints' ? 'GeoPoints checkout was canceled.' : 'GeoPass+ checkout was canceled.');
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Failed to confirm checkout', error);
+          toast.error(
+            purchaseType === 'geopoints'
+              ? (error.message || 'Could not confirm your GeoPoints purchase.')
+              : (error.message || 'Could not confirm your GeoPass+ purchase.')
+          );
+        }
+      } finally {
+        url.searchParams.delete('checkout');
+        url.searchParams.delete('session_id');
+        url.searchParams.delete('purchase');
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    };
+
+    finalize();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadFromFirestore, setGeopassPlusActive, user]);
+
+  const navigateTo = (view) => {
+    toast.dismiss();
+    setView(view);
+  };
 
   const handlePlayClick = () => {
-    setView('quiz');
+    navigateTo('quiz');
   };
 
   const closeActiveReward = () => {
@@ -83,7 +189,7 @@ function App() {
   };
 
   const handleClearData = async () => {
-    clearData();
+    clearData({ preserveAuth: true });
     if (user) {
       await saveUserDataNow(user.uid, useGameStore.getState());
     }
@@ -95,26 +201,85 @@ function App() {
     if (user) {
       await saveUserDataNow(user.uid, useGameStore.getState());
     }
-    clearData();
     setUid(null, null);
+    clearData();
+    setShowPasswordSetup(false);
     await logout();
   };
+
+  if (isMapPreviewRoute) {
+    return (
+      <>
+        <Toaster
+          position="bottom-center"
+          toastOptions={{
+            style: {
+              background: '#151c2f',
+              color: '#e2e8f0',
+              border: '1px solid rgba(255,255,255,0.1)'
+            }
+          }}
+        />
+        <nav className="ps-navbar">
+          <button className="ps-navbar-brand app-logo-mark" aria-label="GeoCollect map preview">
+            <img src="/geocollect-navbar-logo.png" alt="GeoCollect" className="app-logo-wordmark" />
+          </button>
+          <div className="ps-navbar-tabs">
+            <button className={`ps-nav-tab ${mapPreviewView === 'dashboard' ? 'active' : ''}`} onClick={() => setMapPreviewView('dashboard')}>Map</button>
+            <button className={`ps-nav-tab ${mapPreviewView === 'quiz' ? 'active' : ''}`} onClick={() => setMapPreviewView('quiz')}>Play</button>
+            <button className={`ps-nav-tab ${mapPreviewView === 'shop' ? 'active' : ''}`} onClick={() => setMapPreviewView('shop')}>Shop</button>
+            <button className={`ps-nav-tab ${mapPreviewView === 'inventory' ? 'active' : ''}`} onClick={() => setMapPreviewView('inventory')}>Inventory</button>
+            <button className={`ps-nav-tab ${mapPreviewView === 'collections' ? 'active' : ''}`} onClick={() => setMapPreviewView('collections')}>Collections</button>
+          </div>
+          <div className="ps-navbar-pills">
+            <span className="ps-pill-tokens">🔄 89</span>
+            <span className="ps-pill-geopoints">💠 320</span>
+            <span className="ps-pill-levelup">⬆️ 740</span>
+            <span className="ps-pill-coins">🪙 1,148</span>
+          </div>
+        </nav>
+        <main className="main-content">
+          {mapPreviewView === 'dashboard' && <WorldMap previewState={{ enabled: true, assignedMapRegion: 'INTL' }} />}
+          {mapPreviewView === 'quiz' && <QuizView />}
+          {mapPreviewView === 'shop' && <ShopView />}
+          {mapPreviewView === 'inventory' && <InventoryView />}
+          {mapPreviewView === 'collections' && <CollectionsView />}
+        </main>
+      </>
+    );
+  }
 
   // Auth loading
   if (user === undefined || loading) {
     return (
-      <div className="auth-screen">
-        <div className="auth-card" style={{ textAlign: 'center' }}>
-          <div className="auth-logo">🌍</div>
-          <p style={{ color: 'var(--text-muted)' }}>Loading...</p>
+      <div className="auth-screen auth-loading-screen">
+        <div className="auth-map-grid" aria-hidden="true" />
+        <div className="auth-loading-card" role="status" aria-live="polite">
+          <div className="auth-loading-mark" aria-hidden="true">
+            <img src="/geocollect-logo-passport-v2.png" alt="" />
+          </div>
+          <h1>Preparing your atlas</h1>
+          <p>Syncing your passport, packs, and latest map progress.</p>
+          <div className="auth-loading-bar" aria-hidden="true">
+            <span />
+          </div>
         </div>
       </div>
     );
   }
 
   // Not logged in
-  if (!user) {
+  if (!user || passwordRecovery) {
     return <AuthView />;
+  }
+
+  if (showPasswordSetup) {
+    return (
+      <PasswordSetupView
+        email={user.email}
+        onDone={() => setShowPasswordSetup(false)}
+      />
+    );
   }
 
   // Level-up notification
@@ -136,31 +301,43 @@ function App() {
           }
         }}
       />
-      {(currentView === 'inventory' || currentView === 'shop') ? (
+      {(currentView === 'dashboard' || currentView === 'inventory' || currentView === 'shop' || currentView === 'quiz' || currentView === 'collections') ? (
         <nav className="ps-navbar">
-          <span className="ps-navbar-brand" onClick={() => setView('dashboard')}>✈ GeoCollect</span>
+          <button className="ps-navbar-brand app-logo-mark" onClick={() => navigateTo('dashboard')} aria-label="GeoCollect home">
+            <img src="/geocollect-navbar-logo.png" alt="GeoCollect" className="app-logo-wordmark" />
+          </button>
           <div className="ps-navbar-tabs">
-            <button className={`ps-nav-tab ${currentView === 'dashboard' ? 'active' : ''}`} onClick={() => setView('dashboard')}>Map</button>
+            <button className={`ps-nav-tab ${currentView === 'dashboard' ? 'active' : ''}`} onClick={() => navigateTo('dashboard')}>Map</button>
             <button className={`ps-nav-tab ${currentView === 'quiz' ? 'active' : ''}`} onClick={handlePlayClick}>Play</button>
-            <button className={`ps-nav-tab ${currentView === 'shop' ? 'active' : ''}`} onClick={() => setView('shop')}>Shop</button>
-            <button className={`ps-nav-tab ${currentView === 'inventory' ? 'active' : ''}`} onClick={() => setView('inventory')}>Inventory</button>
+            <button className={`ps-nav-tab ${currentView === 'shop' ? 'active' : ''}`} onClick={() => navigateTo('shop')}>Shop</button>
+            <button className={`ps-nav-tab ${currentView === 'inventory' ? 'active' : ''}`} onClick={() => navigateTo('inventory')}>Inventory</button>
+            <button className={`ps-nav-tab ${currentView === 'collections' ? 'active' : ''}`} onClick={() => navigateTo('collections')}>Collections</button>
           </div>
           <div className="ps-navbar-pills">
             <span className="ps-pill-tokens">🔄 {exchangeTokens}</span>
+            <span className="ps-pill-geopoints">💠 {geoPoints.toLocaleString()}</span>
+            <span className="ps-pill-levelup">⬆️ {levelUpPoints.toLocaleString()}</span>
             <span className="ps-pill-coins">🪙 {coins.toLocaleString()}</span>
+            <button
+              className="ps-navbar-action"
+              onClick={handleLogout}
+              title="Log out"
+              aria-label="Log out"
+            >
+              🚪
+            </button>
           </div>
         </nav>
       ) : (
         <nav className="navbar">
-          <div className="navbar-brand" onClick={() => setView('dashboard')}>
-            <span className="globe-icon">🌍</span>
-            GeoCollect
-          </div>
+          <button className="navbar-brand app-logo-mark" onClick={() => navigateTo('dashboard')} aria-label="GeoCollect home">
+            <img src="/geocollect-navbar-logo.png" alt="GeoCollect" className="app-logo-wordmark" />
+          </button>
 
           <div className="navbar-nav">
             <button
               className={`nav-btn ${currentView === 'dashboard' ? 'active' : ''}`}
-              onClick={() => setView('dashboard')}
+              onClick={() => navigateTo('dashboard')}
             >
               🗺️ <span>Map</span>
             </button>
@@ -172,15 +349,21 @@ function App() {
             </button>
             <button
               className={`nav-btn ${currentView === 'shop' ? 'active' : ''}`}
-              onClick={() => setView('shop')}
+              onClick={() => navigateTo('shop')}
             >
               🛒 <span>Shop</span>
             </button>
             <button
               className={`nav-btn ${currentView === 'inventory' ? 'active' : ''}`}
-              onClick={() => setView('inventory')}
+              onClick={() => navigateTo('inventory')}
             >
               🎒 <span>Inventory</span>
+            </button>
+            <button
+              className={`nav-btn ${currentView === 'collections' ? 'active' : ''}`}
+              onClick={() => navigateTo('collections')}
+            >
+              🏆 <span>Collections</span>
             </button>
           </div>
 
@@ -188,6 +371,14 @@ function App() {
             <div className="token-display">
               <span>🔄</span>
               {exchangeTokens}
+            </div>
+            <div className="token-display geopoint-display">
+              <span>💠</span>
+              {geoPoints.toLocaleString()}
+            </div>
+            <div className="token-display levelup-display">
+              <span>⬆️</span>
+              {levelUpPoints.toLocaleString()}
             </div>
             <div className="coin-display">
               <span className="coin-icon">🪙</span>
@@ -216,6 +407,7 @@ function App() {
         {currentView === 'shop' && <ShopView />}
         {currentView === 'quiz' && <QuizView />}
         {currentView === 'inventory' && <InventoryView />}
+        {currentView === 'collections' && <CollectionsView />}
       </main>
 
       {/* Level-up notification */}
@@ -254,6 +446,7 @@ function App() {
           result={activeReward.result}
           packName={activeReward.packName}
           onClose={closeActiveReward}
+          autoOpen
         />
       )}
 
@@ -262,6 +455,10 @@ function App() {
           key={activeReward.id}
           options={activeReward.options}
           title={activeReward.title}
+          onClaimed={(result) => {
+            const rewardId = nextRewardIdRef.current++;
+            setRewardQueue(prev => [...prev, { id: rewardId, kind: 'pack', result, packName: activeReward.title }]);
+          }}
           onClose={closeActiveReward}
         />
       )}

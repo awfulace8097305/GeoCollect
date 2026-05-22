@@ -1,28 +1,39 @@
 import { useState, useMemo, useEffect } from 'react';
-import useGameStore, { countriesData, EXCHANGE_EXCLUSIVE_IDS } from '../store/gameStore';
+import useGameStore, { countriesData, EXCHANGE_EXCLUSIVE_IDS, SPECIAL_COUNTRY_IDS } from '../store/gameStore';
+import { getRegionalCountries } from '../utils/mapRegions';
 
-export default function CountryPick({ options, onClose, title }) {
+export default function CountryPick({ options, onClose, onClaimed, title }) {
   const { inventory, addToInventory } = useGameStore();
+  const mapRegion = useGameStore(s => s.mapRegionOverride || s.mapRegion);
   const [picked, setPicked] = useState(null);
   const [revealed, setRevealed] = useState(false);
 
   // If specific options provided (specialPick), use those. Otherwise pick 3 random unowned.
   const countries = useMemo(() => {
     if (options) {
-      return options.map(id => countriesData.countries.find(c => c.id === id)).filter(Boolean);
+      const regionalById = new Map(getRegionalCountries(countriesData.countries, mapRegion).map(c => [c.id, c]));
+      return options.map(id => regionalById.get(id)).filter(Boolean);
     }
     const owned = new Set(Object.keys(inventory).filter(id => inventory[id] > 0));
-    const pool = countriesData.countries.filter(
-      c => !owned.has(c.id) && !EXCHANGE_EXCLUSIVE_IDS.includes(c.id)
+    const pool = getRegionalCountries(countriesData.countries, mapRegion).filter(
+      c => !owned.has(c.id) && !EXCHANGE_EXCLUSIVE_IDS.includes(c.id) && !SPECIAL_COUNTRY_IDS.has(c.id)
     );
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, 3);
-  }, [options, inventory]);
+  }, [options, inventory, mapRegion]);
 
   const handlePick = (country) => {
     if (picked) return;
+    const result = {
+      type: 'country',
+      countryId: country.id,
+      name: country.name,
+      flag: country.flag,
+      isDuplicate: (inventory[country.id] || 0) > 0,
+    };
     setPicked(country);
     addToInventory(country.id, 1);
+    onClaimed?.(result);
   };
 
   useEffect(() => {

@@ -133,9 +133,6 @@ Oman 351
 Yemen 354
 
 Central Asia
-Georgia 357
-Armenia 359
-Azerbaijan 362
 Kazakhstan 366
 Turkmenistan 369
 Uzbekistan 372
@@ -173,6 +170,9 @@ South Korea 449
 Japan 453
 
 Russia & Caucasus
+Georgia 357
+Armenia 359
+Azerbaijan 362
 Russia 457
 
 North & Central America
@@ -258,6 +258,7 @@ function parsePRD(text) {
 }
 
 const { regions, countries: prdCountries } = parsePRD(prd_text);
+regions.push("Special");
 
 const manualData = {
   "DR Congo": { capital: "Kinshasa", population: 95894118, area: 2344858, alpha2: "CD" },
@@ -289,8 +290,9 @@ const mapTranslations = {
   "Côte d'Ivoire": "Ivory Coast",
   "W. Sahara": "Morocco",
   "Somaliland": "Somalia",
-  "Kosovo": "Serbia",
-  "Taiwan": "China",
+  "Hong Kong": "China",
+  "Macao": "China",
+  "Macau": "China",
   "Bosnia and Herz.": "Bosnia and Herzegovina",
   "Macedonia": "North Macedonia",
   "S. Sudan": "South Sudan",
@@ -384,6 +386,19 @@ async function generate() {
     }
 
     return entry;
+  });
+
+  finalCountries.push({
+    id: "antarctica",
+    name: "Antarctica",
+    price: 0,
+    region: "Special",
+    capital: "Research Stations",
+    largest_city: "McMurdo Station",
+    population: 1000,
+    area: 14000000,
+    alpha2: "AQ",
+    flag: "🏔️"
   });
 
   fs.writeFileSync('src/data/countries.json', JSON.stringify({ regions, countries: finalCountries }, null, 2));

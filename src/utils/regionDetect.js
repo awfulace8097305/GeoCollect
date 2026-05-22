@@ -1,6 +1,6 @@
 /**
  * IP-based region detection for map version selection.
- * Called once at signup — the result is stored permanently in Firestore.
+ * Refreshes the map version from IP-based region signals.
  *
  * Region codes:
  *   INTL   — International (default: Americas, Europe, Africa, Oceania, SEA, etc.)
@@ -34,17 +34,37 @@ const COUNTRY_TO_REGION = {
 
 /**
  * Detect the user's map region from their IP address.
- * Uses ipapi.co (free, no API key needed, 1000 req/day).
+ * Uses multiple free IP geolocation services because local/dev browsers
+ * sometimes block or throttle one provider.
  * Falls back to 'INTL' on any failure.
  */
 export async function detectMapRegion() {
-  try {
-    const res = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return 'INTL';
-    const data = await res.json();
-    const countryCode = data.country_code; // e.g. 'US', 'CN', 'IN'
-    return COUNTRY_TO_REGION[countryCode] || 'INTL';
-  } catch {
-    return 'INTL';
+  const detectors = [
+    {
+      url: 'https://ipapi.co/json/',
+      getCountryCode: data => data.country_code,
+    },
+    {
+      url: 'https://ipwho.is/',
+      getCountryCode: data => data.country_code,
+    },
+    {
+      url: 'https://get.geojs.io/v1/ip/country.json',
+      getCountryCode: data => data.country,
+    },
+  ];
+
+  for (const detector of detectors) {
+    try {
+      const res = await fetch(detector.url, { signal: AbortSignal.timeout(5000) });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const countryCode = detector.getCountryCode(data);
+      if (COUNTRY_TO_REGION[countryCode]) return COUNTRY_TO_REGION[countryCode];
+    } catch {
+      // Try the next provider.
+    }
   }
+
+  return 'INTL';
 }

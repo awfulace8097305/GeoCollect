@@ -83,7 +83,7 @@ export const GEOPASS_REWARDS = [
   {
     tier: 6,
     free: { type: 'exchangeTokens', amount: 3 },
-    plus: { type: 'coins', amount: 120 },
+    plus: { type: 'geoPoints', amount: 10 },
   },
   {
     tier: 7,
@@ -97,8 +97,8 @@ export const GEOPASS_REWARDS = [
   },
   {
     tier: 9,
-    free: { type: 'levelPoints', amount: 100 },
-    plus: { type: 'levelPoints', amount: 300 },
+    free: { type: 'levelUpPoints', amount: 80 },
+    plus: { type: 'levelUpPoints', amount: 180 },
   },
   {
     tier: 10,
@@ -113,7 +113,7 @@ export const GEOPASS_REWARDS = [
   {
     tier: 12,
     free: { type: 'coins', amount: 40 },
-    plus: { type: 'coins', amount: 100 },
+    plus: { type: 'geoPoints', amount: 10 },
   },
   {
     tier: 13,
@@ -168,7 +168,7 @@ export const GEOPASS_REWARDS = [
   {
     tier: 23,
     free: { type: 'coins', amount: 40 },
-    plus: { type: 'exchangeTokens', amount: 8 },
+    plus: { type: 'geoPoints', amount: 10 },
   },
   {
     tier: 24,
@@ -208,11 +208,11 @@ export const GEOPASS_REWARDS = [
   {
     tier: 31,
     free: { type: 'coins', amount: 40 },
-    plus: { type: 'coins', amount: 100 },
+    plus: { type: 'geoPoints', amount: 20 },
   },
   {
     tier: 32,
-    free: { type: 'levelPoints', amount: 200 },
+    free: { type: 'levelUpPoints', amount: 120 },
     plus: { type: 'wildcard', wildcard: 'fiftyFifty' },
   },
   {
@@ -273,7 +273,7 @@ export const GEOPASS_REWARDS = [
   {
     tier: 44,
     free: { type: 'exchangeTokens', amount: 5 },
-    plus: { type: 'coins', amount: 150 },
+    plus: { type: 'geoPoints', amount: 20 },
   },
   {
     tier: 45,
@@ -287,8 +287,8 @@ export const GEOPASS_REWARDS = [
   },
   {
     tier: 47,
-    free: { type: 'levelPoints', amount: 500 },
-    plus: { type: 'levelPoints', amount: 1000 },
+    free: { type: 'levelUpPoints', amount: 200 },
+    plus: { type: 'levelUpPoints', amount: 500 },
   },
   {
     tier: 48,
@@ -333,7 +333,7 @@ export const GEOPASS_REWARDS = [
   {
     tier: 56,
     free: { type: 'coins', amount: 40 },
-    plus: { type: 'coins', amount: 120 },
+    plus: { type: 'geoPoints', amount: 20 },
   },
   {
     tier: 57,
@@ -373,7 +373,7 @@ export const GEOPASS_REWARDS = [
   {
     tier: 64,
     free: { type: 'exchangeTokens', amount: 5 },
-    plus: { type: 'coins', amount: 200 },
+    plus: { type: 'geoPoints', amount: 30 },
   },
   {
     tier: 65,
@@ -387,8 +387,8 @@ export const GEOPASS_REWARDS = [
   },
   {
     tier: 67,
-    free: { type: 'levelPoints', amount: 500 },
-    plus: { type: 'levelPoints', amount: 1000 },
+    free: { type: 'levelUpPoints', amount: 250 },
+    plus: { type: 'levelUpPoints', amount: 600 },
   },
   {
     tier: 68,
@@ -418,7 +418,7 @@ export const GEOPASS_REWARDS = [
   {
     tier: 73,
     free: { type: 'coins', amount: 30 },
-    plus: { type: 'coins', amount: 80 },
+    plus: { type: 'geoPoints', amount: 30 },
   },
   {
     tier: 74,
@@ -448,7 +448,7 @@ export const GEOPASS_REWARDS = [
   {
     tier: 79,
     free: { type: 'coins', amount: 40 },
-    plus: { type: 'coins', amount: 120 },
+    plus: { type: 'geoPoints', amount: 30 },
   },
   {
     tier: 80,
@@ -492,8 +492,8 @@ export const GEOPASS_REWARDS = [
   },
   {
     tier: 88,
-    free: { type: 'levelPoints', amount: 200 },
-    plus: { type: 'coins', amount: 400 },
+    free: { type: 'levelUpPoints', amount: 160 },
+    plus: { type: 'geoPoints', amount: 40 },
   },
   {
     tier: 89,
@@ -518,7 +518,7 @@ export const GEOPASS_REWARDS = [
   {
     tier: 93,
     free: { type: 'coins', amount: 150 },
-    plus: { type: 'coins', amount: 400 },
+    plus: { type: 'geoPoints', amount: 40 },
   },
   {
     tier: 94,

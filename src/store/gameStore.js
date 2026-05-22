@@ -4,7 +4,8 @@ import countriesData from '../data/countries.json';
 import { EASY_COUNTRIES, NORMAL_COUNTRIES } from '../data/quiz-pools.js';
 import { EXCHANGE_RECIPES, EXCHANGE_EXCLUSIVE_IDS } from '../data/exchange-recipes.js';
 import { GEOPASS_REWARDS, getCurrentSeasonKey, getSeasonSpecialPick } from '../data/geopass-rewards.js';
-import { saveUserData } from './firestoreSync';
+import { saveUserData } from './supabaseSync';
+import { getRegionalCountries, isCountryAvailableInMap } from '../utils/mapRegions.js';
 
 const STARTING_COINS = 0;
 const REWARDS_BY_DIFFICULTY = {
@@ -13,9 +14,32 @@ const REWARDS_BY_DIFFICULTY = {
   hard:   { coins: 10, lp: 100, credits: 50 },
 };
 const PACK_COST = 1000;
+const PACK_GEOPOINT_COST = 200;
+const WILDCARD_PACK_GEOPOINT_COST = 150;
+const MEGA_BUNDLE_GEOPOINT_COST = 2000;
+const COUNTRY_MASTERY_COSTS = {
+    2: 200,
+    3: 400,
+    4: 800,
+    5: 1600,
+};
 const TOKEN_REDEEM_COST = 100;
 const SELL_TOKEN_REWARD = 5;
-const ADMIN_EMAIL = 'aaroncheng1125@gmail.com';
+const WILDCARD_TYPES = ['fiftyFifty', 'regionReveal', 'timeFreeze', 'skip'];
+const ADMIN_EMAILS = new Set(['aaroncheng1125@gmail.com', 'timilyapp2026@gmail.com']);
+const INVENTORY_ID_ALIASES = {
+    'sao_tomé_and_principe': 'sao_tome_and_principe',
+};
+const COMPLETION_BONUS_COUNTRY_ID = 'antarctica';
+const SPECIAL_COUNTRY_IDS = new Set([COMPLETION_BONUS_COUNTRY_ID]);
+const VALID_COUNTRY_IDS = new Set(countriesData.countries.map(country => country.id));
+const STANDARD_COUNTRY_IDS = new Set(countriesData.countries
+    .filter(country => !SPECIAL_COUNTRY_IDS.has(country.id))
+    .map(country => country.id));
+
+function getMonthlyLimitKey(date = new Date()) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
 
 // --- Pack algorithm defaults ---
 const DEFAULT_PACK_ALGO = {
@@ -26,8 +50,102 @@ const DEFAULT_PACK_ALGO = {
   dailyFreeUsedAt: null,   // date string of last free pack claim
 };
 
+function getInitialGameState() {
+    return {
+        coins: 0,
+        inventory: {},
+        collectedAt: {},
+        colorMap: {},
+        countryMastery: {},
+        level: 0,
+        levelPoints: 0,
+        levelUpPoints: 0,
+        geopassCredits: 0,
+        geoPoints: 0,
+        hasPurchasedGeoPoints: false,
+        pendingFirstGeoPointPack: false,
+        randomWildcardPacksOpened: 0,
+        selectableWildcardPacksOpened: 0,
+        selectableWildcardPackUnlocked: false,
+        freeCountryPickAvailable: false,
+        freeCountryPickClaimed: false,
+        megaBundleLastOpenedMonth: null,
+        geopassTier: 0,
+        geopassPlusActive: false,
+        geopassClaimed: { free: [], plus: [] },
+        geopassSeasonKey: getCurrentSeasonKey(),
+        exchangeTokens: 0,
+        wildcards: { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 },
+        quizCategory: 'general',
+        quizDifficulty: 'normal',
+        pendingLevelRewards: [],
+        currentView: 'dashboard',
+        selectedCountry: null,
+        quizState: null,
+        packAlgo: { ...DEFAULT_PACK_ALGO },
+        mapRegion: null,
+        mapRegionOverride: null,
+        adminMapPreviewFull: false,
+        allCountriesBonusClaimed: false,
+    };
+}
+
 function lpRequiredForLevel(level) {
   return 300 + level * 100;
+}
+
+function canonicalizeInventoryId(countryId) {
+    return INVENTORY_ID_ALIASES[countryId] || countryId;
+}
+
+function normalizeInventory(inventory = {}) {
+    const normalized = {};
+    for (const [rawId, rawQty] of Object.entries(inventory || {})) {
+        const id = canonicalizeInventoryId(rawId);
+        const qty = Number(rawQty) || 0;
+        if (!VALID_COUNTRY_IDS.has(id) || qty <= 0) continue;
+        normalized[id] = Math.max(normalized[id] || 0, qty);
+    }
+    return normalized;
+}
+
+function isStandardCountryId(countryId) {
+    return STANDARD_COUNTRY_IDS.has(countryId);
+}
+
+function getPackCountryPool(region) {
+    return getRegionalCountries(countriesData.countries, region)
+        .filter(c => !EXCHANGE_EXCLUSIVE_IDS.includes(c.id) && !SPECIAL_COUNTRY_IDS.has(c.id));
+}
+
+function getUnownedCountryPool(inventory, region) {
+    return getPackCountryPool(region).filter(country => (inventory[country.id] || 0) <= 0);
+}
+
+function pickRandomCountryFromPool(pool) {
+    if (!pool.length) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function buildCountryResult(country, inventory, extras = {}) {
+    return {
+        type: 'country',
+        countryId: country.id,
+        name: country.name,
+        flag: country.flag,
+        isDuplicate: (inventory[country.id] || 0) > 0,
+        ...extras,
+    };
+}
+
+function getCountryMasteryLevel(countryMastery, countryId, inventory = {}) {
+    if ((inventory[countryId] || 0) <= 0) return 0;
+    const rawLevel = Number(countryMastery?.[countryId]) || 1;
+    return Math.min(5, Math.max(1, rawLevel));
+}
+
+function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
 // Per-country colors drawn from national flag palettes
@@ -52,7 +170,7 @@ const FLAG_COLORS = {
     uganda: ['#FCDC04', '#D90000', '#000000'],
     ethiopia: ['#009A44', '#FCDD09', '#DA121A', '#0F47AF'],
     somalia: ['#4189DD', '#FFFFFF'],
-    eritrea: ['#4189DD', '#12AD2B', '#EA0437'],
+    eritrea: ['#4189DD', '#12AD2B', '#FFC61E', '#EA0437'],
     djibouti: ['#6AB2E7', '#12AD2B', '#D7141A'],
     comoros: ['#3D8E33', '#FFC61E', '#CE1126', '#3A75C4'],
     seychelles: ['#003F87', '#FCD856', '#D62828', '#FFFFFF', '#007A3D'],
@@ -542,6 +660,9 @@ const PREFERRED_COLORS = {
     iceland: ['#003897'],
     united_kingdom: ['#C8102E'],
     marshall_islands: ['#FF7D00'],
+    afghanistan: ['#8E24AA'],
+    bhutan: ['#42A5F5'],
+    myanmar: ['#AD1457'],
 };
 
 /**
@@ -632,16 +753,25 @@ function assignColor(countryId) {
     return CANONICAL_COLORS[countryId] || '#4FC3F7';
 }
 
+export function getCanonicalCountryColor(countryId) {
+    return assignColor(countryId);
+}
+
+export function getCountryFlagColors(countryId) {
+    return [...(FLAG_COLORS[countryId] || [])];
+}
+
 // Question generation
 const CATEGORIES = ['capital', 'largest_city', 'country_code', 'flag'];
 
-function generateQuestion(category = 'general', difficulty = 'normal') {
+function generateQuestion(category = 'general', difficulty = 'normal', mapRegion = 'INTL') {
     const chosenCategory = category === 'general'
         ? CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)]
         : category;
 
     // Filter pool by difficulty
-    let pool = countriesData.countries;
+    const regionalCountries = getRegionalCountries(countriesData.countries, mapRegion);
+    let pool = regionalCountries;
     if (difficulty === 'easy') {
         pool = pool.filter(c => EASY_COUNTRIES.includes(c.id));
     } else if (difficulty === 'normal') {
@@ -649,7 +779,7 @@ function generateQuestion(category = 'general', difficulty = 'normal') {
     }
     // 'hard' uses all countries
 
-    if (pool.length < 4) pool = countriesData.countries;
+    if (pool.length < 4) pool = regionalCountries;
 
     const targetCountry = pool[Math.floor(Math.random() * pool.length)];
 
@@ -751,29 +881,10 @@ function getQuestionText(clue, category) {
 const useGameStore = create(
     persist(
         (set, get) => ({
-            coins: 0,
-            inventory: {},
-            colorMap: {},
-            level: 0,
-            levelPoints: 0,
-            geopassCredits: 0,
-            geopassTier: 0,
-            geopassPlusActive: false,
-            geopassClaimed: { free: [], plus: [] },
-            geopassSeasonKey: getCurrentSeasonKey(),
-            exchangeTokens: 0,
-            wildcards: { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 },
-            quizCategory: 'general',
-            quizDifficulty: 'normal',
-            pendingLevelRewards: [],
-            currentView: 'dashboard',
-            selectedCountry: null,
-            quizState: null,
-            packAlgo: { ...DEFAULT_PACK_ALGO },
-            mapRegion: null, // detected at signup: INTL, CN, IN, RU, JP_KR, AR
-            _uid: null, // current firebase user id
-            _firestoreReady: false, // true after Firestore data is loaded — prevents overwriting remote with empty local state
-            _email: null, // current firebase user email
+            ...getInitialGameState(),
+            _uid: null, // current authenticated user id
+            _firestoreReady: false, // true after remote data is loaded — prevents overwriting remote with empty local state
+            _email: null, // current authenticated user email
 
             // Navigation
             setView: (view) => set((state) => {
@@ -788,46 +899,124 @@ const useGameStore = create(
 
             // Economy
             earnCoins: (amount) => set((state) => ({ coins: state.coins + amount })),
+            addLevelUpPoints: (amount) => set((state) => ({
+                levelUpPoints: state.levelUpPoints + Math.max(0, Math.floor(amount)),
+            })),
+            purchaseGeoPoints: (amount) => {
+                const state = get();
+                const firstPurchase = !state.hasPurchasedGeoPoints;
+                const credited = firstPurchase ? amount * 2 : amount;
+                set({
+                    geoPoints: state.geoPoints + credited,
+                    hasPurchasedGeoPoints: true,
+                    pendingFirstGeoPointPack: state.pendingFirstGeoPointPack || firstPurchase,
+                });
+                return { amount: credited, bonus: firstPurchase };
+            },
+            exchangeGeoPointsForCoins: (amount = 1) => {
+                const points = Math.max(1, Math.floor(amount));
+                const state = get();
+                if (state.geoPoints < points) return false;
+                set({
+                    geoPoints: state.geoPoints - points,
+                    coins: state.coins + points * 5,
+                });
+                return true;
+            },
+            exchangeGeoPointsForTokens: (amount = 5) => {
+                const points = Math.max(5, Math.floor(amount));
+                const tokens = Math.floor(points / 5);
+                const cost = tokens * 5;
+                const state = get();
+                if (state.geoPoints < cost) return false;
+                set({
+                    geoPoints: state.geoPoints - cost,
+                    exchangeTokens: state.exchangeTokens + tokens,
+                });
+                return true;
+            },
 
             // Inventory
             getCollectedCountries: () => Object.keys(get().inventory).filter(id => get().inventory[id] > 0),
+            getStandardCollectionProgress: () => {
+                const inventory = get().inventory || {};
+                let collected = 0;
+                STANDARD_COUNTRY_IDS.forEach(id => {
+                    if ((inventory[id] || 0) > 0) collected += 1;
+                });
+                return { collected, total: STANDARD_COUNTRY_IDS.size, complete: collected >= STANDARD_COUNTRY_IDS.size };
+            },
 
             addToInventory: (countryId, quantity = 1) => set((state) => {
+                const canonicalId = canonicalizeInventoryId(countryId);
+                if (!VALID_COUNTRY_IDS.has(canonicalId)) return {};
                 const newInventory = { ...state.inventory };
+                const newCollectedAt = { ...(state.collectedAt || {}) };
                 const newColorMap = { ...state.colorMap };
-                const isNew = !newInventory[countryId] || newInventory[countryId] <= 0;
-                newInventory[countryId] = (newInventory[countryId] || 0) + quantity;
+                const newCountryMastery = { ...(state.countryMastery || {}) };
+                const isNew = !newInventory[canonicalId] || newInventory[canonicalId] <= 0;
+                newInventory[canonicalId] = (newInventory[canonicalId] || 0) + quantity;
                 if (isNew) {
-                    newColorMap[countryId] = assignColor(countryId);
+                    newColorMap[canonicalId] = assignColor(canonicalId);
+                    newCollectedAt[canonicalId] = Date.now();
+                    newCountryMastery[canonicalId] = 1;
                 }
-                return { inventory: newInventory, colorMap: newColorMap };
+                return { inventory: newInventory, collectedAt: newCollectedAt, colorMap: newColorMap, countryMastery: newCountryMastery };
             }),
 
             removeFromInventory: (countryId, quantity = 1) => set((state) => {
                 const newInventory = { ...state.inventory };
+                const newCollectedAt = { ...(state.collectedAt || {}) };
                 const newColorMap = { ...state.colorMap };
+                const newCountryMastery = { ...(state.countryMastery || {}) };
                 newInventory[countryId] = (newInventory[countryId] || 0) - quantity;
                 if (newInventory[countryId] <= 0) {
                     delete newInventory[countryId];
+                    delete newCollectedAt[countryId];
                     delete newColorMap[countryId];
+                    delete newCountryMastery[countryId];
                 }
-                return { inventory: newInventory, colorMap: newColorMap };
+                return { inventory: newInventory, collectedAt: newCollectedAt, colorMap: newColorMap, countryMastery: newCountryMastery };
             }),
 
             sellCountry: (countryId) => {
+                if (SPECIAL_COUNTRY_IDS.has(countryId)) return false;
                 const state = get();
                 if (!state.inventory[countryId] || state.inventory[countryId] <= 0) return false;
                 const newInventory = { ...state.inventory };
+                const newCollectedAt = { ...(state.collectedAt || {}) };
                 const newColorMap = { ...state.colorMap };
+                const newCountryMastery = { ...(state.countryMastery || {}) };
                 newInventory[countryId] = newInventory[countryId] - 1;
                 if (newInventory[countryId] <= 0) {
                     delete newInventory[countryId];
+                    delete newCollectedAt[countryId];
                     delete newColorMap[countryId];
+                    delete newCountryMastery[countryId];
                 }
                 set({
                     inventory: newInventory,
+                    collectedAt: newCollectedAt,
                     colorMap: newColorMap,
+                    countryMastery: newCountryMastery,
                     exchangeTokens: state.exchangeTokens + SELL_TOKEN_REWARD,
+                });
+                return true;
+            },
+
+            upgradeCountryMastery: (countryId) => {
+                const state = get();
+                if ((state.inventory[countryId] || 0) <= 0) return false;
+                const currentLevel = getCountryMasteryLevel(state.countryMastery, countryId, state.inventory);
+                const nextLevel = currentLevel + 1;
+                const cost = COUNTRY_MASTERY_COSTS[nextLevel];
+                if (!cost || state.levelUpPoints < cost) return false;
+                set({
+                    levelUpPoints: state.levelUpPoints - cost,
+                    countryMastery: {
+                        ...(state.countryMastery || {}),
+                        [countryId]: nextLevel,
+                    },
                 });
                 return true;
             },
@@ -884,7 +1073,7 @@ const useGameStore = create(
 
                 // Admin: 25% chance of country from free packs
                 if (admin && roll < 25) {
-                    const pool = countriesData.countries.filter(c => !EXCHANGE_EXCLUSIVE_IDS.includes(c.id));
+                    const pool = getPackCountryPool(get().getEffectiveMapRegion());
                     const country = pool[Math.floor(Math.random() * pool.length)];
                     const isDuplicate = (state.inventory[country.id] || 0) > 0;
                     result = { type: 'country', countryId: country.id, name: country.name, flag: country.flag, isDuplicate };
@@ -902,6 +1091,10 @@ const useGameStore = create(
                     result = { type: 'geopassCredits', amount };
                     set({ geopassCredits: state.geopassCredits + amount });
                     get().autoUnlockGeopassTiers();
+                } else if (roll < (admin ? 97 : 95)) {
+                    const amount = randomInt(20, 30);
+                    result = { type: 'levelUpPoints', amount };
+                    set({ levelUpPoints: state.levelUpPoints + amount });
                 } else {
                     const amount = Math.floor(Math.random() * 51) + 20; // 20-70 LP
                     result = { type: 'levelPoints', amount };
@@ -918,9 +1111,20 @@ const useGameStore = create(
             openPack: (region, options = {}) => {
                 const state = get();
                 const free = options.free === true;
-                if (!free && state.coins < PACK_COST) return null;
+                const useGeoPoints = options.useGeoPoints === true;
+                if (!free && useGeoPoints && state.geoPoints < PACK_GEOPOINT_COST) return null;
+                if (!free && !useGeoPoints && state.coins < PACK_COST) return null;
                 const admin = get().isAdmin();
-                const coinCost = free ? 0 : PACK_COST;
+                const coinCost = free || useGeoPoints ? 0 : PACK_COST;
+                const geoPointCost = free ? 0 : useGeoPoints ? PACK_GEOPOINT_COST : 0;
+                const spendPackCost = (patch = {}) => {
+                    const { coinsBonus = 0, ...rest } = patch;
+                    return ({
+                        ...rest,
+                        coins: state.coins - coinCost + coinsBonus,
+                        geoPoints: state.geoPoints - geoPointCost,
+                    });
+                };
 
                 const algo = { ...state.packAlgo };
                 const now = Date.now();
@@ -966,15 +1170,14 @@ const useGameStore = create(
 
                 if (forceCountry) {
                     // Country drop
-                    let pool = countriesData.countries.filter(c => !EXCHANGE_EXCLUSIVE_IDS.includes(c.id));
+                    let pool = getPackCountryPool(get().getEffectiveMapRegion());
                     if (region && region !== 'general') {
                         const regionPool = pool.filter(c => c.region === region);
                         if (regionPool.length > 0) pool = regionPool;
                     }
                     const country = pool[Math.floor(Math.random() * pool.length)];
-                    const isDuplicate = (state.inventory[country.id] || 0) > 0;
-                    result = { type: 'country', countryId: country.id, name: country.name, flag: country.flag, isDuplicate };
-                    set({ coins: state.coins - coinCost });
+                    result = buildCountryResult(country, state.inventory);
+                    set(spendPackCost());
                     get().addToInventory(country.id);
                     algo.packsSinceCountry = 0; // reset pity counter
                 } else {
@@ -987,23 +1190,26 @@ const useGameStore = create(
                         if (roll < 35) {
                             const amount = Math.floor(Math.random() * 6) + 8; // 8-13 tokens
                             result = { type: 'exchangeTokens', amount };
-                            set({ coins: state.coins - coinCost, exchangeTokens: state.exchangeTokens + amount });
+                            set(spendPackCost({ exchangeTokens: state.exchangeTokens + amount }));
                         } else if (roll < 60) {
-                            const types = ['fiftyFifty', 'regionReveal', 'timeFreeze', 'skip'];
-                            const wcType = types[Math.floor(Math.random() * types.length)];
+                            const wcType = WILDCARD_TYPES[Math.floor(Math.random() * WILDCARD_TYPES.length)];
                             result = { type: 'wildcard', wildcard: wcType };
                             const newWildcards = { ...state.wildcards };
                             newWildcards[wcType] = (newWildcards[wcType] || 0) + 1;
-                            set({ coins: state.coins - coinCost, wildcards: newWildcards });
+                            set(spendPackCost({ wildcards: newWildcards }));
                         } else if (roll < 80) {
                             const amount = Math.floor(Math.random() * 101) + 100; // 100-200 credits
                             result = { type: 'geopassCredits', amount };
-                            set({ coins: state.coins - coinCost, geopassCredits: state.geopassCredits + amount });
+                            set(spendPackCost({ geopassCredits: state.geopassCredits + amount }));
                             get().autoUnlockGeopassTiers();
+                        } else if (roll < 90) {
+                            const amount = randomInt(50, 80);
+                            result = { type: 'levelUpPoints', amount };
+                            set(spendPackCost({ levelUpPoints: state.levelUpPoints + amount }));
                         } else {
                             const amount = Math.floor(Math.random() * 151) + 150; // 150-300 LP
                             result = { type: 'levelPoints', amount };
-                            set({ coins: state.coins - coinCost });
+                            set(spendPackCost());
                             get().addLevelPoints(amount);
                         }
                     } else {
@@ -1012,20 +1218,24 @@ const useGameStore = create(
                         if (roll < 45) {
                             const amount = Math.floor(Math.random() * 21) + 10; // 10-30 coins
                             result = { type: 'coins', amount };
-                            set({ coins: state.coins - coinCost + amount });
+                            set(spendPackCost({ coinsBonus: amount }));
                         } else if (roll < 70) {
                             const amount = Math.floor(Math.random() * 4) + 2; // 2-5 tokens
                             result = { type: 'exchangeTokens', amount };
-                            set({ coins: state.coins - coinCost, exchangeTokens: state.exchangeTokens + amount });
+                            set(spendPackCost({ exchangeTokens: state.exchangeTokens + amount }));
                         } else if (roll < 88) {
                             const amount = Math.floor(Math.random() * 31) + 30; // 30-60 credits
                             result = { type: 'geopassCredits', amount };
-                            set({ coins: state.coins - coinCost, geopassCredits: state.geopassCredits + amount });
+                            set(spendPackCost({ geopassCredits: state.geopassCredits + amount }));
                             get().autoUnlockGeopassTiers();
+                        } else if (roll < 95) {
+                            const amount = randomInt(50, 80);
+                            result = { type: 'levelUpPoints', amount };
+                            set(spendPackCost({ levelUpPoints: state.levelUpPoints + amount }));
                         } else {
                             const amount = Math.floor(Math.random() * 61) + 50; // 50-110 LP
                             result = { type: 'levelPoints', amount };
-                            set({ coins: state.coins - coinCost });
+                            set(spendPackCost());
                             get().addLevelPoints(amount);
                         }
                     }
@@ -1033,6 +1243,105 @@ const useGameStore = create(
 
                 set({ packAlgo: algo });
                 return result;
+            },
+
+            claimFirstGeoPointPack: () => {
+                const state = get();
+                if (!state.pendingFirstGeoPointPack) return null;
+                const pool = getUnownedCountryPool(state.inventory, get().getEffectiveMapRegion());
+                const country = pickRandomCountryFromPool(pool.length ? pool : getPackCountryPool(get().getEffectiveMapRegion()));
+                if (!country) return null;
+                const result = buildCountryResult(country, state.inventory, { firstGeoPointBonus: true });
+                set({ pendingFirstGeoPointPack: false });
+                get().addToInventory(country.id);
+                return result;
+            },
+
+            openRandomWildcardPack: () => {
+                const state = get();
+                if (state.geoPoints < WILDCARD_PACK_GEOPOINT_COST) return null;
+                const wildcard = WILDCARD_TYPES[Math.floor(Math.random() * WILDCARD_TYPES.length)];
+                const newWildcards = { ...state.wildcards };
+                newWildcards[wildcard] = (newWildcards[wildcard] || 0) + 1;
+                const opened = state.randomWildcardPacksOpened + 1;
+                set({
+                    geoPoints: state.geoPoints - WILDCARD_PACK_GEOPOINT_COST,
+                    wildcards: newWildcards,
+                    randomWildcardPacksOpened: opened,
+                    selectableWildcardPackUnlocked: state.selectableWildcardPackUnlocked || opened >= 10,
+                });
+                return { type: 'wildcard', wildcard };
+            },
+
+            openSelectableWildcardPack: (wildcard) => {
+                const state = get();
+                if (!state.selectableWildcardPackUnlocked) return null;
+                if (!WILDCARD_TYPES.includes(wildcard)) return null;
+                if (state.geoPoints < WILDCARD_PACK_GEOPOINT_COST) return null;
+                const newWildcards = { ...state.wildcards };
+                newWildcards[wildcard] = (newWildcards[wildcard] || 0) + 1;
+                const opened = state.selectableWildcardPacksOpened + 1;
+                set({
+                    geoPoints: state.geoPoints - WILDCARD_PACK_GEOPOINT_COST,
+                    wildcards: newWildcards,
+                    selectableWildcardPacksOpened: opened,
+                    freeCountryPickAvailable: state.freeCountryPickAvailable || (!state.freeCountryPickClaimed && opened >= 10),
+                });
+                return { type: 'wildcard', wildcard };
+            },
+
+            claimShopCountryPick: () => {
+                const state = get();
+                if (!state.freeCountryPickAvailable || state.freeCountryPickClaimed) return null;
+                const pool = getUnownedCountryPool(state.inventory, get().getEffectiveMapRegion());
+                const fallback = getPackCountryPool(get().getEffectiveMapRegion());
+                const options = [...(pool.length ? pool : fallback)]
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, 3)
+                    .map(country => country.id);
+                if (!options.length) return null;
+                set({ freeCountryPickAvailable: false, freeCountryPickClaimed: true });
+                return { type: 'countryPick', options };
+            },
+
+            openMegaBundle: () => {
+                const state = get();
+                const monthKey = getMonthlyLimitKey();
+                if (state.megaBundleLastOpenedMonth === monthKey) return null;
+                if (state.geoPoints < MEGA_BUNDLE_GEOPOINT_COST) return null;
+                const pool = getUnownedCountryPool(state.inventory, get().getEffectiveMapRegion());
+                const fallback = getPackCountryPool(get().getEffectiveMapRegion());
+                const shuffled = [...(pool.length >= 3 ? pool : fallback)].sort(() => Math.random() - 0.5);
+                const countries = shuffled.slice(0, 3);
+                const hasPick = Math.random() < 0.25;
+                set({
+                    geoPoints: state.geoPoints - MEGA_BUNDLE_GEOPOINT_COST,
+                    coins: state.coins + 5000,
+                    exchangeTokens: state.exchangeTokens + 30,
+                    geopassCredits: state.geopassCredits + 600,
+                    levelUpPoints: state.levelUpPoints + 500,
+                    megaBundleLastOpenedMonth: monthKey,
+                });
+                get().addLevelPoints(1000);
+                countries.forEach(country => get().addToInventory(country.id));
+                get().autoUnlockGeopassTiers();
+                if (hasPick) {
+                    const pickPool = getUnownedCountryPool(get().inventory, get().getEffectiveMapRegion());
+                    const pickOptions = [...(pickPool.length ? pickPool : fallback)]
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3)
+                        .map(country => country.id);
+                    return { type: 'countryPick', options: pickOptions, bundleCountries: countries.map(country => country.id) };
+                }
+                const featured = countries[0];
+                return buildCountryResult(featured, state.inventory, {
+                    bundle: true,
+                    bonusCountries: countries.slice(1).map(country => ({
+                        countryId: country.id,
+                        name: country.name,
+                        flag: country.flag,
+                    })),
+                });
             },
 
             // Exchanges
@@ -1049,6 +1358,8 @@ const useGameStore = create(
 
                 for (const sid of sacrificeIds) {
                     if (!newInventory[sid] || newInventory[sid] <= 0) return false;
+                    if (SPECIAL_COUNTRY_IDS.has(sid)) return false;
+                    if (!isCountryAvailableInMap(sid, get().getEffectiveMapRegion())) return false;
                     newInventory[sid] -= 1;
                     if (newInventory[sid] <= 0) {
                         delete newInventory[sid];
@@ -1076,10 +1387,31 @@ const useGameStore = create(
             redeemTokens: (countryId) => {
                 const state = get();
                 if (state.exchangeTokens < TOKEN_REDEEM_COST) return false;
+                if (SPECIAL_COUNTRY_IDS.has(countryId)) return false;
                 if (EXCHANGE_EXCLUSIVE_IDS.includes(countryId)) return false;
+                if (!isCountryAvailableInMap(countryId, get().getEffectiveMapRegion())) return false;
                 set({ exchangeTokens: state.exchangeTokens - TOKEN_REDEEM_COST });
                 get().addToInventory(countryId);
                 return true;
+            },
+
+            claimAllCountriesBonus: () => {
+                const state = get();
+                const progress = get().getStandardCollectionProgress();
+                if (!progress.complete) return null;
+                if (state.allCountriesBonusClaimed || (state.inventory[COMPLETION_BONUS_COUNTRY_ID] || 0) > 0) return null;
+                const country = countriesData.countries.find(c => c.id === COMPLETION_BONUS_COUNTRY_ID);
+                if (!country) return null;
+                get().addToInventory(COMPLETION_BONUS_COUNTRY_ID, 1);
+                set({ allCountriesBonusClaimed: true });
+                return {
+                    type: 'country',
+                    countryId: country.id,
+                    name: country.name,
+                    flag: country.flag,
+                    isDuplicate: false,
+                    special: true,
+                };
             },
 
             // GeoPass
@@ -1128,6 +1460,12 @@ const useGameStore = create(
                         set({ geopassCredits: get().geopassCredits + reward.amount });
                         get().autoUnlockGeopassTiers();
                         break;
+                    case 'geoPoints':
+                        set({ geoPoints: get().geoPoints + reward.amount });
+                        break;
+                    case 'levelUpPoints':
+                        set({ levelUpPoints: get().levelUpPoints + reward.amount });
+                        break;
                     case 'wildcard': {
                         const newWc = { ...get().wildcards };
                         newWc[reward.wildcard] = (newWc[reward.wildcard] || 0) + 1;
@@ -1152,7 +1490,7 @@ const useGameStore = create(
                 return reward;
             },
 
-            toggleGeopassPlus: () => set((state) => ({ geopassPlusActive: !state.geopassPlusActive })),
+            setGeopassPlusActive: (active) => set({ geopassPlusActive: Boolean(active) }),
 
             // GeoPass season reset — call on every login / app load
             checkGeopassSeason: () => {
@@ -1226,7 +1564,7 @@ const useGameStore = create(
                     }
                     case 'skip': {
                         // Auto-advance: new question, score+1, clear wildcard state
-                        const newQuestion = generateQuestion(state.quizCategory, state.quizDifficulty);
+                        const newQuestion = generateQuestion(state.quizCategory, state.quizDifficulty, get().getEffectiveMapRegion());
                         qs.score = qs.score + 1;
                         qs.questionIndex = qs.questionIndex + 1;
                         qs.currentQuestion = newQuestion;
@@ -1245,7 +1583,7 @@ const useGameStore = create(
             // Quiz
             startQuiz: () => {
                 const state = get();
-                const question = generateQuestion(state.quizCategory, state.quizDifficulty);
+                const question = generateQuestion(state.quizCategory, state.quizDifficulty, get().getEffectiveMapRegion());
                 set({
                     currentView: 'quiz',
                     quizState: {
@@ -1271,7 +1609,7 @@ const useGameStore = create(
 
                 if (isCorrect) {
                     const newScore = score + 1;
-                    const newQuestion = generateQuestion(state.quizCategory, state.quizDifficulty);
+                    const newQuestion = generateQuestion(state.quizCategory, state.quizDifficulty, get().getEffectiveMapRegion());
                     set({
                         quizState: {
                             ...state.quizState,
@@ -1315,18 +1653,52 @@ const useGameStore = create(
                 quizState: null,
             }),
 
-            // Set UID for Firestore sync
-            setUid: (uid, email) => set({ _uid: uid, _email: email }),
-            isAdmin: () => get()._email === ADMIN_EMAIL,
+            // Set UID for remote sync
+            setUid: (uid, email) => set((state) => ({
+                _uid: uid,
+                _email: email,
+                _firestoreReady: state._uid === uid ? state._firestoreReady : false,
+            })),
+            isAdmin: () => ADMIN_EMAILS.has(get()._email),
+            getEffectiveMapRegion: () => get().mapRegionOverride || get().mapRegion || 'INTL',
+            setMapRegionOverride: (region) => set((state) => ({
+                mapRegionOverride: ADMIN_EMAILS.has(state._email) ? region : null,
+            })),
+            setAdminMapPreviewFull: (enabled) => set((state) => ({
+                adminMapPreviewFull: ADMIN_EMAILS.has(state._email) ? Boolean(enabled) : false,
+            })),
+            resetRegularMap: () => set((state) => (
+                ADMIN_EMAILS.has(state._email)
+                    ? { inventory: {}, collectedAt: {}, colorMap: {}, countryMastery: {}, selectedCountry: null }
+                    : {}
+            )),
+            grantFullCollection: () => set(() => {
+                const inventory = {};
+                const collectedAt = {};
+                const colorMap = {};
+                const countryMastery = {};
+                const now = Date.now();
+                for (const country of countriesData.countries) {
+                    if (SPECIAL_COUNTRY_IDS.has(country.id)) continue;
+                    inventory[country.id] = 1;
+                    collectedAt[country.id] = now;
+                    colorMap[country.id] = assignColor(country.id);
+                    countryMastery[country.id] = 1;
+                }
+                return { inventory, collectedAt, colorMap, countryMastery };
+            }),
 
-            // Load saved data from Firestore
+            // Load saved data from remote sync
             loadFromFirestore: (data) => {
                 if (!data) return;
                 const fields = [
-                    'coins', 'inventory', 'colorMap', 'level', 'levelPoints',
-                    'geopassCredits', 'geopassTier', 'geopassPlusActive', 'geopassClaimed', 'geopassSeasonKey',
+                    'coins', 'inventory', 'collectedAt', 'colorMap', 'countryMastery', 'level', 'levelPoints', 'levelUpPoints',
+                    'geopassCredits', 'geoPoints', 'hasPurchasedGeoPoints', 'pendingFirstGeoPointPack',
+                    'randomWildcardPacksOpened', 'selectableWildcardPacksOpened', 'selectableWildcardPackUnlocked',
+                    'freeCountryPickAvailable', 'freeCountryPickClaimed', 'megaBundleLastOpenedMonth',
+                    'geopassTier', 'geopassClaimed', 'geopassSeasonKey',
                     'exchangeTokens', 'wildcards', 'quizCategory', 'quizDifficulty', 'packAlgo',
-                    'mapRegion',
+                    'mapRegion', 'allCountriesBonusClaimed',
                 ];
                 const patch = {};
                 for (const key of fields) {
@@ -1336,15 +1708,24 @@ const useGameStore = create(
                 if (patch.packAlgo) {
                     patch.packAlgo = { ...DEFAULT_PACK_ALGO, ...patch.packAlgo };
                 }
-                // Migrate legacy inventory IDs
                 if (patch.inventory) {
-                    const migrations = { 'sao_tomé_and_principe': 'sao_tome_and_principe' };
-                    for (const [oldId, newId] of Object.entries(migrations)) {
-                        if (patch.inventory[oldId] !== undefined) {
-                            patch.inventory[newId] = (patch.inventory[newId] || 0) + (patch.inventory[oldId] || 0);
-                            delete patch.inventory[oldId];
+                    patch.inventory = normalizeInventory(patch.inventory);
+                }
+                if (patch.inventory) {
+                    const rawCountryMastery = patch.countryMastery || {};
+                    const nextCountryMastery = {};
+                    const nextCollectedAt = {};
+                    const rawCollectedAt = patch.collectedAt || {};
+                    for (const [id, qty] of Object.entries(patch.inventory)) {
+                        if (qty > 0 && rawCollectedAt[id] !== undefined) {
+                            nextCollectedAt[id] = rawCollectedAt[id];
+                        }
+                        if (qty > 0) {
+                            nextCountryMastery[id] = getCountryMasteryLevel(rawCountryMastery, id, patch.inventory) || 1;
                         }
                     }
+                    patch.collectedAt = nextCollectedAt;
+                    patch.countryMastery = nextCountryMastery;
                 }
                 // Rebuild colorMap from canonical colors for all collected countries
                 if (patch.inventory) {
@@ -1356,33 +1737,24 @@ const useGameStore = create(
                     }
                     patch.colorMap = newColorMap;
                 }
-                patch._firestoreReady = true;
-                set(patch);
+                set({
+                    ...getInitialGameState(),
+                    ...patch,
+                    _uid: get()._uid,
+                    _email: get()._email,
+                    _firestoreReady: true,
+                });
             },
 
             // Reset
-            clearData: () => {
+            clearData: ({ preserveAuth = false } = {}) => {
+                const authState = preserveAuth
+                    ? { _uid: get()._uid, _email: get()._email, _firestoreReady: get()._firestoreReady }
+                    : { _uid: null, _email: null, _firestoreReady: false };
                 localStorage.removeItem('geocollect-game');
                 set({
-                    coins: 0,
-                    inventory: {},
-                    colorMap: {},
-                    level: 0,
-                    levelPoints: 0,
-                    geopassCredits: 0,
-                    geopassTier: 0,
-                    geopassPlusActive: false,
-                    geopassClaimed: { free: [], plus: [] },
-                    geopassSeasonKey: getCurrentSeasonKey(),
-                    exchangeTokens: 0,
-                    wildcards: { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 },
-                    quizCategory: 'general',
-                    quizDifficulty: 'normal',
-                    currentView: 'dashboard',
-                    selectedCountry: null,
-                    quizState: null,
-                    packAlgo: { ...DEFAULT_PACK_ALGO },
-                    mapRegion: null,
+                    ...getInitialGameState(),
+                    ...authState,
                 });
             },
         }),
@@ -1401,19 +1773,45 @@ const useGameStore = create(
 
                     persisted.level = persisted.level ?? 0;
                     persisted.levelPoints = persisted.levelPoints ?? 0;
+                    persisted.levelUpPoints = persisted.levelUpPoints ?? 0;
                     persisted.geopassCredits = persisted.geopassCredits ?? 0;
+                    persisted.geoPoints = persisted.geoPoints ?? 0;
+                    persisted.hasPurchasedGeoPoints = persisted.hasPurchasedGeoPoints ?? false;
+                    persisted.pendingFirstGeoPointPack = persisted.pendingFirstGeoPointPack ?? false;
+                    persisted.randomWildcardPacksOpened = persisted.randomWildcardPacksOpened ?? 0;
+                    persisted.selectableWildcardPacksOpened = persisted.selectableWildcardPacksOpened ?? 0;
+                    persisted.selectableWildcardPackUnlocked = persisted.selectableWildcardPackUnlocked ?? false;
+                    persisted.freeCountryPickAvailable = persisted.freeCountryPickAvailable ?? false;
+                    persisted.freeCountryPickClaimed = persisted.freeCountryPickClaimed ?? false;
+                    persisted.megaBundleLastOpenedMonth = persisted.megaBundleLastOpenedMonth ?? null;
                     persisted.geopassTier = persisted.geopassTier ?? 0;
-                    persisted.geopassPlusActive = persisted.geopassPlusActive ?? false;
+                    persisted.geopassPlusActive = false;
                     persisted.geopassClaimed = persisted.geopassClaimed ?? { free: [], plus: [] };
                     persisted.exchangeTokens = persisted.exchangeTokens ?? 0;
                     persisted.wildcards = persisted.wildcards ?? { fiftyFifty: 0, regionReveal: 0, timeFreeze: 0, skip: 0 };
                     persisted.quizCategory = persisted.quizCategory ?? 'general';
                     persisted.quizDifficulty = persisted.quizDifficulty ?? 'normal';
+                    persisted.allCountriesBonusClaimed = persisted.allCountriesBonusClaimed ?? false;
 
-                    // Migrate legacy IDs
-                    if (persisted.inventory && persisted.inventory['sao_tomé_and_principe'] !== undefined) {
-                        persisted.inventory['sao_tome_and_principe'] = (persisted.inventory['sao_tome_and_principe'] || 0) + (persisted.inventory['sao_tomé_and_principe'] || 0);
-                        delete persisted.inventory['sao_tomé_and_principe'];
+                    if (persisted.inventory) {
+                        persisted.inventory = normalizeInventory(persisted.inventory);
+                    }
+
+                    if (persisted.inventory) {
+                        const rawCountryMastery = persisted.countryMastery || {};
+                        const nextCountryMastery = {};
+                        const nextCollectedAt = {};
+                        const rawCollectedAt = persisted.collectedAt || {};
+                        for (const [id, qty] of Object.entries(persisted.inventory)) {
+                            if (qty > 0 && rawCollectedAt[id] !== undefined) {
+                                nextCollectedAt[id] = rawCollectedAt[id];
+                            }
+                            if (qty > 0) {
+                                nextCountryMastery[id] = getCountryMasteryLevel(rawCountryMastery, id, persisted.inventory) || 1;
+                            }
+                        }
+                        persisted.collectedAt = nextCollectedAt;
+                        persisted.countryMastery = nextCountryMastery;
                     }
 
                     if (persisted.inventory) {
@@ -1431,12 +1829,23 @@ const useGameStore = create(
             partialize: (state) => ({
                 coins: state.coins,
                 inventory: state.inventory,
+                collectedAt: state.collectedAt,
                 colorMap: state.colorMap,
+                countryMastery: state.countryMastery,
                 level: state.level,
                 levelPoints: state.levelPoints,
+                levelUpPoints: state.levelUpPoints,
                 geopassCredits: state.geopassCredits,
+                geoPoints: state.geoPoints,
+                hasPurchasedGeoPoints: state.hasPurchasedGeoPoints,
+                pendingFirstGeoPointPack: state.pendingFirstGeoPointPack,
+                randomWildcardPacksOpened: state.randomWildcardPacksOpened,
+                selectableWildcardPacksOpened: state.selectableWildcardPacksOpened,
+                selectableWildcardPackUnlocked: state.selectableWildcardPackUnlocked,
+                freeCountryPickAvailable: state.freeCountryPickAvailable,
+                freeCountryPickClaimed: state.freeCountryPickClaimed,
+                megaBundleLastOpenedMonth: state.megaBundleLastOpenedMonth,
                 geopassTier: state.geopassTier,
-                geopassPlusActive: state.geopassPlusActive,
                 geopassClaimed: state.geopassClaimed,
                 exchangeTokens: state.exchangeTokens,
                 wildcards: state.wildcards,
@@ -1444,12 +1853,13 @@ const useGameStore = create(
                 quizDifficulty: state.quizDifficulty,
                 packAlgo: state.packAlgo,
                 mapRegion: state.mapRegion,
+                allCountriesBonusClaimed: state.allCountriesBonusClaimed,
             }),
         }
     )
 );
 
-// Auto-save to Firestore whenever state changes (if logged in AND Firestore data loaded)
+// Auto-save whenever state changes (if logged in and remote data loaded)
 useGameStore.subscribe((state) => {
     if (state._uid && state._firestoreReady) {
         saveUserData(state._uid, state);
@@ -1459,5 +1869,16 @@ useGameStore.subscribe((state) => {
 // Expose store on window for dev/testing (e.g. window.store.getState().forceGeopassReset())
 if (typeof window !== 'undefined') window.store = useGameStore;
 
-export { countriesData, EXCHANGE_EXCLUSIVE_IDS, EXCHANGE_RECIPES, GEOPASS_REWARDS, lpRequiredForLevel };
+export {
+    countriesData,
+    EXCHANGE_EXCLUSIVE_IDS,
+    EXCHANGE_RECIPES,
+    GEOPASS_REWARDS,
+    SPECIAL_COUNTRY_IDS,
+    COMPLETION_BONUS_COUNTRY_ID,
+    isStandardCountryId,
+    COUNTRY_MASTERY_COSTS,
+    getCountryMasteryLevel,
+    lpRequiredForLevel
+};
 export default useGameStore;

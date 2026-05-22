@@ -1,14 +1,20 @@
 import { useState } from 'react';
-import useGameStore, { countriesData, EXCHANGE_EXCLUSIVE_IDS } from '../store/gameStore';
+import toast from 'react-hot-toast';
+import useGameStore, { countriesData, EXCHANGE_EXCLUSIVE_IDS, SPECIAL_COUNTRY_IDS } from '../store/gameStore';
 import PackOpening from './PackOpening';
 import ExchangeView from './ExchangeView';
 import GeoPassView from './GeoPassView';
+import CountryPick from './CountryPick';
+import { startGeoPassCheckout } from '../store/geopassBilling';
+import { startGeoPointsCheckout } from '../store/geopointsBilling';
+import { getRegionalCountries } from '../utils/mapRegions';
 
 const DROP_TABLE = [
   { type: 'coins', chance: '45%', desc: '10–30 Coins', icon: '🪙', color: '#e63946' },
   { type: 'tokens', chance: '25%', desc: '2–5 Exchange Tokens', icon: '🔄', color: '#6366f1' },
   { type: 'credits', chance: '18%', desc: '30–60 GeoPass Credits', icon: '🎫', color: '#f59e0b' },
-  { type: 'lp', chance: '12%', desc: '50–110 Level Points', icon: '⭐', color: '#f59e0b' },
+  { type: 'lup', chance: '7%', desc: '50–80 Level Up Points', icon: '⬆️', color: '#22c55e' },
+  { type: 'lp', chance: '5%', desc: '50–110 Level Points', icon: '⭐', color: '#f59e0b' },
   { type: 'country', chance: '3%', desc: '1 Random Country', icon: '🏳️', color: '#10b981' },
 ];
 
@@ -16,20 +22,68 @@ const FREE_DROP_TABLE = [
   { type: 'coins', chance: '50%', desc: '5–15 Coins', icon: '🪙', color: '#e63946' },
   { type: 'tokens', chance: '25%', desc: '1–3 Exchange Tokens', icon: '🔄', color: '#6366f1' },
   { type: 'credits', chance: '15%', desc: '10–30 GeoPass Credits', icon: '🎫', color: '#f59e0b' },
-  { type: 'lp', chance: '10%', desc: '20–70 Level Points', icon: '⭐', color: '#f59e0b' },
+  { type: 'lup', chance: '5%', desc: '20–30 Level Up Points', icon: '⬆️', color: '#22c55e' },
+  { type: 'lp', chance: '5%', desc: '20–70 Level Points', icon: '⭐', color: '#f59e0b' },
   { type: 'country', chance: '<1%', desc: '1 Random Country', icon: '🏳️', color: '#10b981' },
 ];
 
+const GEOPOINT_OFFERS = [
+  { points: 100, price: '$3.99' },
+  { points: 200, price: '$6.99' },
+  { points: 500, price: '$12.99' },
+  { points: 1000, price: '$24.99' },
+  { points: 2000, price: '$40.99' },
+];
+
+const WILDCARD_OPTIONS = [
+  { id: 'fiftyFifty', label: '50/50' },
+  { id: 'regionReveal', label: 'Region Reveal' },
+  { id: 'timeFreeze', label: 'Time Freeze' },
+  { id: 'skip', label: 'Skip' },
+];
+
+function getMonthlyLimitKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export default function ShopView() {
-  const { coins, exchangeTokens, inventory, openPack, openFreePack, canClaimFreePack, redeemTokens, geopassPlusActive, toggleGeopassPlus } = useGameStore();
+  const {
+    coins,
+    geoPoints,
+    levelUpPoints,
+    exchangeTokens,
+    inventory,
+    openPack,
+    openFreePack,
+    canClaimFreePack,
+    redeemTokens,
+    geopassPlusActive,
+    exchangeGeoPointsForCoins,
+    openRandomWildcardPack,
+    openSelectableWildcardPack,
+    openMegaBundle,
+    claimFirstGeoPointPack,
+    claimShopCountryPick,
+    pendingFirstGeoPointPack,
+    randomWildcardPacksOpened,
+    selectableWildcardPacksOpened,
+    selectableWildcardPackUnlocked,
+    freeCountryPickAvailable,
+    megaBundleLastOpenedMonth,
+  } = useGameStore();
+  const mapRegion = useGameStore(s => s.mapRegionOverride || s.mapRegion);
   const [activeTab, setActiveTab] = useState('packs');
   const [packResult, setPackResult] = useState(null);
   const [tokenRedeemOpen, setTokenRedeemOpen] = useState(false);
   const [packDetail, setPackDetail] = useState(null);
   const [showCountryPool, setShowCountryPool] = useState(false);
   const [selectedRedeem, setSelectedRedeem] = useState(null);
+  const [purchasingGeoPass, setPurchasingGeoPass] = useState(false);
+  const [purchasingGeoPoints, setPurchasingGeoPoints] = useState(null);
+  const [countryPickReward, setCountryPickReward] = useState(null);
 
   const freePackAvailable = canClaimFreePack();
+  const megaBundleUsedThisMonth = megaBundleLastOpenedMonth === getMonthlyLimitKey();
 
   const handleOpenFreePack = () => {
     const result = openFreePack();
@@ -48,6 +102,64 @@ export default function ShopView() {
     }
   };
 
+  const handleOpenGeoPointPack = (region) => {
+    const result = openPack(region, { useGeoPoints: true });
+    if (result) {
+      const name = region === 'general' ? 'GeoPoint General Pack' : `GeoPoint ${region} Pack`;
+      setPackResult({ result, name });
+      setPackDetail(null);
+    }
+  };
+
+  const handleGeoPointOffer = async (offer) => {
+    if (purchasingGeoPoints) return;
+    setPurchasingGeoPoints(offer.points);
+    try {
+      await startGeoPointsCheckout(offer.points);
+    } catch (error) {
+      toast.error(error.message || 'Could not start GeoPoints checkout.');
+      setPurchasingGeoPoints(null);
+    }
+  };
+
+  const handleClaimFirstGeoPointPack = () => {
+    const result = claimFirstGeoPointPack();
+    if (result) setPackResult({ result, name: 'First GeoPoints Bonus Pack' });
+  };
+
+  const handleOpenRandomWildcardPack = () => {
+    const result = openRandomWildcardPack();
+    if (result) setPackResult({ result, name: 'Wildcard Pack' });
+  };
+
+  const handleOpenSelectableWildcardPack = (wildcard) => {
+    const result = openSelectableWildcardPack(wildcard);
+    if (result) setPackResult({ result, name: 'Choice Wildcard Pack' });
+  };
+
+  const handleClaimCountryPick = () => {
+    const result = claimShopCountryPick();
+    if (result) setCountryPickReward({ title: 'Free Country Pick', options: result.options });
+  };
+
+  const handleMegaBundle = () => {
+    if (megaBundleUsedThisMonth) {
+      toast.error('Mega Bundle is limited to once per month.');
+      return;
+    }
+    const result = openMegaBundle();
+    if (!result) {
+      toast.error('Not enough GeoPoints for the Mega Bundle.');
+      return;
+    }
+    if (result.type === 'countryPick') {
+      setCountryPickReward({ title: 'Mega Bundle Country Pick', options: result.options });
+      toast.success('Mega Bundle rewards added. Country Pick unlocked!');
+      return;
+    }
+    setPackResult({ result, name: 'Mega Bundle' });
+  };
+
   const handleRedeem = () => {
     if (!selectedRedeem || exchangeTokens < 100) return;
     redeemTokens(selectedRedeem);
@@ -55,18 +167,34 @@ export default function ShopView() {
     setTokenRedeemOpen(false);
   };
 
+  const handleGeoPassPurchase = async () => {
+    if (purchasingGeoPass) return;
+    setPurchasingGeoPass(true);
+    try {
+      const outcome = await startGeoPassCheckout();
+      if (outcome?.alreadyActive) {
+        toast.success('GeoPass+ is already active on this account.');
+        setPurchasingGeoPass(false);
+      }
+    } catch (error) {
+      toast.error(error.message || 'Could not start GeoPass+ checkout.');
+      setPurchasingGeoPass(false);
+    }
+  };
+
   const ownedSet = new Set(
     Object.keys(inventory).filter((id) => inventory[id] > 0)
   );
+  const regionalCountries = getRegionalCountries(countriesData.countries, mapRegion);
 
-  const unownedNonExclusive = countriesData.countries.filter(
-    (c) => !ownedSet.has(c.id) && !EXCHANGE_EXCLUSIVE_IDS.includes(c.id)
+  const unownedNonExclusive = regionalCountries.filter(
+    (c) => !ownedSet.has(c.id) && !EXCHANGE_EXCLUSIVE_IDS.includes(c.id) && !SPECIAL_COUNTRY_IDS.has(c.id)
   );
 
   const packCountryPool = packDetail
     ? (packDetail === 'general'
-      ? countriesData.countries.filter(c => !EXCHANGE_EXCLUSIVE_IDS.includes(c.id))
-      : countriesData.countries.filter(c => c.region === packDetail && !EXCHANGE_EXCLUSIVE_IDS.includes(c.id)))
+      ? regionalCountries.filter(c => !EXCHANGE_EXCLUSIVE_IDS.includes(c.id) && !SPECIAL_COUNTRY_IDS.has(c.id))
+      : regionalCountries.filter(c => c.region === packDetail && !EXCHANGE_EXCLUSIVE_IDS.includes(c.id) && !SPECIAL_COUNTRY_IDS.has(c.id)))
     : [];
 
   const tabs = [
@@ -93,6 +221,59 @@ export default function ShopView() {
       {activeTab === 'packs' && (
         <div className="shop-packs-wrap">
           {/* GeoPass+ banner */}
+          <div className="shop-premium-section">
+            <div className="shop-section-heading">
+              <div>
+                <h3>GeoPoints</h3>
+                <p>Purchase GeoPoints for premium packs and bundles. First purchase doubles the credited amount and unlocks a bonus country pack.</p>
+              </div>
+              <span className="shop-geopoints-pill">💠 {geoPoints.toLocaleString()}</span>
+            </div>
+            <div className="shop-geopoint-offers">
+              {GEOPOINT_OFFERS.map((offer) => (
+                <button key={offer.points} className="shop-geopoint-offer" onClick={() => handleGeoPointOffer(offer)} disabled={Boolean(purchasingGeoPoints)}>
+                  <span>{offer.points.toLocaleString()} 💠</span>
+                  <strong>{purchasingGeoPoints === offer.points ? 'Opening…' : offer.price}</strong>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="shop-premium-section">
+            <div className="shop-section-heading">
+              <div>
+                <h3>GeoPoint Packs</h3>
+                <p>Premium pack opens and bundles.</p>
+              </div>
+            </div>
+            <div className="shop-pack-grid premium">
+              <div className="shop-pack-card premium-pack" onClick={handleOpenRandomWildcardPack}>
+                <div className="shop-pack-icon">🃏</div>
+                <div className="shop-pack-name">Wildcard Pack</div>
+                <div className="shop-pack-price">💠 150 • {Math.min(randomWildcardPacksOpened, 10)}/10</div>
+              </div>
+              <div className={`shop-pack-card premium-pack ${!selectableWildcardPackUnlocked ? 'locked' : ''}`}>
+                <div className="shop-pack-icon">🎯</div>
+                <div className="shop-pack-name">Choice Wildcard</div>
+                <div className="shop-pack-price">{selectableWildcardPackUnlocked ? `💠 150 • ${Math.min(selectableWildcardPacksOpened, 10)}/10` : 'Unlock after 10'}</div>
+                {selectableWildcardPackUnlocked && (
+                  <div className="shop-wildcard-mini-grid">
+                    {WILDCARD_OPTIONS.map(option => (
+                      <button key={option.id} onClick={(e) => { e.stopPropagation(); handleOpenSelectableWildcardPack(option.id); }}>
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className={`shop-pack-card premium-pack mega ${megaBundleUsedThisMonth ? 'locked' : ''}`} onClick={handleMegaBundle}>
+                <div className="shop-pack-icon">💎</div>
+                <div className="shop-pack-name">Mega Bundle</div>
+                <div className="shop-pack-price">{megaBundleUsedThisMonth ? 'Monthly limit reached' : '💠 2,000'}</div>
+              </div>
+            </div>
+          </div>
+
           {!geopassPlusActive && (
             <div className="shop-geopass-banner">
               <div className="shop-geopass-banner-left">
@@ -102,13 +283,19 @@ export default function ShopView() {
                   <div className="shop-geopass-banner-desc">Unlock premium rewards including France, UK & USA</div>
                 </div>
               </div>
-              <button className="shop-geopass-buy-btn" onClick={toggleGeopassPlus}>$9.99</button>
+              <button className="shop-geopass-buy-btn" onClick={handleGeoPassPurchase} disabled={purchasingGeoPass}>
+                {purchasingGeoPass ? 'Opening…' : '$9.99'}
+              </button>
             </div>
           )}
 
           {/* Coins available */}
           <div className="shop-coins-bar">
             <span className="shop-coins-pill">🪙 {coins.toLocaleString()}</span>
+            <span className="shop-levelup-pill">⬆️ {levelUpPoints.toLocaleString()}</span>
+            <button className="shop-inline-convert" disabled={geoPoints < 1} onClick={() => exchangeGeoPointsForCoins(1)}>
+              Convert 1 💠 → 5 🪙
+            </button>
             <span className="shop-coins-label">coins available</span>
           </div>
 
@@ -130,21 +317,37 @@ export default function ShopView() {
             <div className="shop-pack-card" onClick={() => setPackDetail('general')}>
               <div className="shop-pack-icon">🌍</div>
               <div className="shop-pack-name">General</div>
-              <div className="shop-pack-price">🪙 1,000</div>
+              <div className="shop-pack-price-row">
+                <span className="shop-pack-price">🪙 1,000</span>
+                <span className="shop-pack-price geopoint-price">💠 200</span>
+              </div>
             </div>
 
             {/* Region packs */}
-            {countriesData.regions.map((region) => (
+            {countriesData.regions.filter(region => region !== 'Special').map((region) => (
               <div key={region} className="shop-pack-card" onClick={() => setPackDetail(region)}>
                 <div className="shop-pack-icon">📦</div>
                 <div className="shop-pack-name">{region}</div>
-                <div className="shop-pack-price">🪙 1,000</div>
+                <div className="shop-pack-price-row">
+                  <span className="shop-pack-price">🪙 1,000</span>
+                  <span className="shop-pack-price geopoint-price">💠 200</span>
+                </div>
               </div>
             ))}
           </div>
 
           {/* Token redeem bar */}
           <div className="shop-token-bar">
+            {pendingFirstGeoPointPack && (
+              <button className="shop-token-btn claim" onClick={handleClaimFirstGeoPointPack}>
+                🎁 Claim first GeoPoints country pack
+              </button>
+            )}
+            {freeCountryPickAvailable && (
+              <button className="shop-token-btn claim" onClick={handleClaimCountryPick}>
+                🎁 Claim free Country Pick
+              </button>
+            )}
             <button className="shop-token-btn" onClick={() => setTokenRedeemOpen(true)}>
               🔄 {exchangeTokens} / 100 — Pick a Country
             </button>
@@ -195,13 +398,22 @@ export default function ShopView() {
                       {freePackAvailable ? 'Open Free Pack' : 'Already Claimed Today'}
                     </button>
                   ) : (
-                    <button
-                      className="shop-open-btn"
-                      disabled={coins < 1000}
-                      onClick={() => handleOpenPack(packDetail)}
-                    >
-                      Open Pack — 🪙 1,000
-                    </button>
+                    <div className="shop-open-choice-row">
+                      <button
+                        className="shop-open-btn"
+                        disabled={coins < 1000}
+                        onClick={() => handleOpenPack(packDetail)}
+                      >
+                        Open — 🪙 1,000
+                      </button>
+                      <button
+                        className="shop-open-btn geopoint"
+                        disabled={geoPoints < 200}
+                        onClick={() => handleOpenGeoPointPack(packDetail)}
+                      >
+                        Open — 💠 200
+                      </button>
+                    </div>
                   )}
                 </div>
               </>
@@ -229,7 +441,20 @@ export default function ShopView() {
 
       {/* Pack opening */}
       {packResult && (
-        <PackOpening result={packResult.result} packName={packResult.name} onClose={() => setPackResult(null)} />
+        <PackOpening result={packResult.result} packName={packResult.name} onClose={() => setPackResult(null)} autoOpen={Boolean(packResult.autoOpen)} />
+      )}
+
+      {countryPickReward && (
+        <CountryPick
+          title={countryPickReward.title}
+          options={countryPickReward.options}
+          onClaimed={(result) => {
+            window.setTimeout(() => {
+              setPackResult({ result, name: countryPickReward.title, autoOpen: true });
+            }, 460);
+          }}
+          onClose={() => setCountryPickReward(null)}
+        />
       )}
 
       {/* Token redeem modal */}

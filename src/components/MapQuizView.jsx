@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import * as d3 from 'd3';
 import { bboxClip, flatten, union } from '@turf/turf';
 import useGameStore, { countriesData } from '../store/gameStore';
+import { getGeoJsonIdMap, getRegionalCountries } from '../utils/mapRegions';
 import worldGeoJson from '../data/world.geojson?raw';
 
 const parsedGeoJson = JSON.parse(worldGeoJson);
@@ -10,6 +11,8 @@ const parsedGeoJson = JSON.parse(worldGeoJson);
 const GEOJSON_ID_MAP = {
   'guinea-bissau': 'guinea_bissau',
   'timor-leste': 'timor_leste',
+  'hong_kong': 'china',
+  'macao': 'china',
   'n._cyprus': 'cyprus',
 };
 
@@ -53,30 +56,32 @@ const CONTINENTS = [
 ];
 
 const MAP_DIFFICULTIES = [
-  { id: 'easy', label: 'Easy', timeMultiplier: 1, rewardMultiplier: 0.75, color: '#22c55e' },
+  { id: 'easy', label: 'Easy', timeMultiplier: 1, rewardMultiplier: 0.7, color: '#22c55e' },
   { id: 'normal', label: 'Normal', timeMultiplier: 0.8, rewardMultiplier: 1, color: '#eab308' },
-  { id: 'hard', label: 'Hard', timeMultiplier: 0.65, rewardMultiplier: 1.35, color: '#ef4444' },
+  { id: 'hard', label: 'Hard', timeMultiplier: 0.65, rewardMultiplier: 1.25, color: '#ef4444' },
 ];
 
 // Time per continent (seconds)
 const TIME_PER_CONTINENT = {
   'Africa': 270, 'Europe': 215, 'Asia': 250,
-  'North America': 120, 'South America': 90, 'Oceania': 90,
+  'North America': 105, 'South America': 70, 'Oceania': 45,
 };
 
 const BASE_REWARDS_BY_CONTINENT = {
-  'Africa': { coins: 160, lp: 900, credits: 450 },
-  'Europe': { coins: 130, lp: 750, credits: 380 },
-  'Asia': { coins: 170, lp: 1000, credits: 500 },
-  'North America': { coins: 90, lp: 500, credits: 250 },
-  'South America': { coins: 75, lp: 420, credits: 210 },
-  'Oceania': { coins: 60, lp: 320, credits: 160 },
+  'Africa': { coins: 70, lp: 360, credits: 180 },
+  'Europe': { coins: 55, lp: 300, credits: 150 },
+  'Asia': { coins: 75, lp: 400, credits: 200 },
+  'North America': { coins: 26, lp: 130, credits: 65 },
+  'South America': { coins: 22, lp: 110, credits: 55 },
+  'Oceania': { coins: 10, lp: 50, credits: 25 },
 };
 
 const EXTRA_CONTINENT_COUNTRIES = {
   'Europe': new Set(['russia']),
   'Asia': new Set(['russia']),
 };
+
+const CYPRUS_COMPONENT_IDS = new Set(['n._cyprus', 'cyprus_un_buffer_zone', 'akrotiri', 'dhekelia']);
 
 // Re-center antimeridian-heavy continents so island chains stay together
 const CONTINENT_ROTATION = {
@@ -85,9 +90,10 @@ const CONTINENT_ROTATION = {
   'Oceania': [-180, 0],
 };
 
-function getCountriesForContinent(continent) {
+function getCountriesForContinent(continent, mapRegion = 'INTL') {
   const extra = EXTRA_CONTINENT_COUNTRIES[continent];
-  const base = countriesData.countries.filter(c =>
+  const regionalCountries = getRegionalCountries(countriesData.countries, mapRegion);
+  const base = regionalCountries.filter(c =>
     REGION_TO_CONTINENT[c.region] === continent
     && !EXCLUDED_SMALL_COUNTRIES.has(c.id)
   );
@@ -95,7 +101,7 @@ function getCountriesForContinent(continent) {
   if (extra) {
     extra.forEach(id => {
       if (!base.find(c => c.id === id)) {
-        const country = countriesData.countries.find(c => c.id === id);
+        const country = regionalCountries.find(c => c.id === id);
         if (country && !EXCLUDED_SMALL_COUNTRIES.has(id)) base.push(country);
       }
     });
@@ -207,8 +213,9 @@ function getMapModeConfig(continent, difficulty) {
   };
 }
 
-function getFeaturesForContinent(continent) {
-  const countryIds = new Set(getCountriesForContinent(continent).map(c => c.id));
+function getFeaturesForContinent(continent, mapRegion = 'INTL') {
+  const geoJsonIdMap = getGeoJsonIdMap(mapRegion);
+  const countryIds = new Set(getCountriesForContinent(continent, mapRegion).map(c => c.id));
   const geoIds = new Set();
   countryIds.forEach(id => {
     const geoId = COUNTRY_TO_GEOJSON[id] || id;
@@ -219,10 +226,10 @@ function getFeaturesForContinent(continent) {
   const features = [];
 
   for (const f of parsedGeoJson.features) {
-    if (f.id === 'cyprus_un_buffer_zone' || f.id === 'akrotiri' || f.id === 'dhekelia' || f.id === 'n._cyprus') {
+    if (CYPRUS_COMPONENT_IDS.has(f.id)) {
       continue;
     }
-    const mappedId = GEOJSON_ID_MAP[f.id] || f.id;
+    const mappedId = geoJsonIdMap[f.id] || GEOJSON_ID_MAP[f.id] || f.id;
     if (!(countryIds.has(mappedId) || geoIds.has(f.id))) continue;
 
     let feat = f;
@@ -303,15 +310,15 @@ function getFeaturesForContinent(continent) {
       const cyprusCoords = cyprus.geometry.type === 'MultiPolygon' ? [...cyprus.geometry.coordinates] : [cyprus.geometry.coordinates];
       // Merge any Cyprus-related features from the GeoJSON
       for (const f of parsedGeoJson.features) {
-        if (f.id === 'n._cyprus' || f.id === 'cyprus_un_buffer_zone') {
+        if (CYPRUS_COMPONENT_IDS.has(f.id)) {
           const extra = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
           cyprusCoords.push(...extra);
         }
       }
-      features[cyprusIdx] = {
+      features[cyprusIdx] = mergeFeaturePolygons({
         ...cyprus,
         geometry: { type: 'MultiPolygon', coordinates: cyprusCoords }
-      };
+      });
     }
   }
 
@@ -460,6 +467,7 @@ export default function MapQuizView({ onBack }) {
 
 function MapGame({ continent, difficulty, onFinish, onBack }) {
   const store = useGameStore();
+  const mapRegion = useGameStore(s => s.mapRegionOverride || s.mapRegion || 'INTL');
   const svgRef = useRef(null);
   const [queue, setQueue] = useState([]);
   const [currentCountry, setCurrentCountry] = useState(null);
@@ -472,8 +480,9 @@ function MapGame({ continent, difficulty, onFinish, onBack }) {
   const timerRef = useRef(null);
   const feedbackTimerRef = useRef(null);
 
-  const continentFeatures = useMemo(() => getFeaturesForContinent(continent), [continent]);
-  const continentCountries = useMemo(() => getCountriesForContinent(continent), [continent]);
+  const continentFeatures = useMemo(() => getFeaturesForContinent(continent, mapRegion), [continent, mapRegion]);
+  const continentCountries = useMemo(() => getCountriesForContinent(continent, mapRegion), [continent, mapRegion]);
+  const geoJsonIdMap = useMemo(() => getGeoJsonIdMap(mapRegion), [mapRegion]);
   const totalCountries = continentCountries.length;
 
   const countryById = useMemo(() => {
@@ -570,7 +579,7 @@ function MapGame({ continent, difficulty, onFinish, onBack }) {
         const area = d3.geoArea(feat);
         if (area < smallestArea) {
           smallestArea = area;
-          clickedId = GEOJSON_ID_MAP[feat.id] || feat.id;
+          clickedId = geoJsonIdMap[feat.id] || GEOJSON_ID_MAP[feat.id] || feat.id;
         }
       }
     }
@@ -633,87 +642,145 @@ function MapGame({ continent, difficulty, onFinish, onBack }) {
         setCurrentCountry(remaining[0]);
       }, 1500);
     }
-  }, [gameOver, currentCountry, feedback, placed, queue, strikes, projection, continentFeatures, countryById, totalCountries, store, width, height]);
+  }, [gameOver, currentCountry, feedback, placed, queue, strikes, projection, continentFeatures, countryById, totalCountries, store, width, height, geoJsonIdMap]);
 
   const timerPercent = (timeLeft / mapConfig.seconds) * 100;
   const timerColor = timerPercent > 50 ? 'green' : timerPercent > 25 ? 'yellow' : 'red';
   const currentInfo = currentCountry ? countryById[currentCountry] : null;
+  const progressPercent = totalCountries ? (placed.size / totalCountries) * 100 : 0;
+  const difficultyLabel = difficulty[0].toUpperCase() + difficulty.slice(1);
 
   return (
-    <div className="quiz-view">
-      {/* Status bar */}
-      <div className="quiz-score-bar">
-        <div className="quiz-score">
-          Placed: <span>{placed.size}/{totalCountries}</span>
-        </div>
-        <div className="quiz-streak">
-          {'❌'.repeat(strikes)}{'⬜'.repeat(3 - strikes)}
-        </div>
-        <div className="quiz-score">
-          ⏱️ {Math.ceil(timeLeft)}s
-        </div>
-      </div>
+    <div className="quiz-view map-game-view">
+      <div className="map-game-shell" style={{ animation: 'slideUp 0.3s ease' }}>
+        <aside className="map-game-panel">
+          <button className="map-game-back" onClick={onBack}>Back</button>
 
-      <div className="map-quiz-card" style={{ animation: 'slideUp 0.3s ease' }}>
-        <div className="map-quiz-timer-shell">
-          <div className="map-quiz-timer-meta">
-            <span>{difficulty[0].toUpperCase() + difficulty.slice(1)}</span>
-            <span>{Math.ceil(timeLeft)}s</span>
+          <div className="map-game-kicker">Map Challenge</div>
+          <div className="map-game-title">{continent}</div>
+
+          <div className="map-game-progress-card">
+            <div className="map-game-progress-top">
+              <span>Progress</span>
+              <strong>{placed.size}/{totalCountries}</strong>
+            </div>
+            <div className="map-game-progress-track">
+              <div className="map-game-progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
           </div>
-          <div className="map-quiz-timer-bar">
+
+          <div className="map-game-target-card">
+            <span className="map-game-target-label">Find this country</span>
+            {currentInfo && (
+              <>
+                <div className="map-game-target-flag">{currentInfo.flag}</div>
+                <div className="map-game-target-name">{currentInfo.name}</div>
+                <div className="map-game-target-region">{currentInfo.region}</div>
+              </>
+            )}
+          </div>
+
+          <div className="map-game-stat-grid">
+            <div className="map-game-stat">
+              <span>Time</span>
+              <strong>{Math.ceil(timeLeft)}s</strong>
+            </div>
+            <div className="map-game-stat">
+              <span>Mode</span>
+              <strong>{difficultyLabel}</strong>
+            </div>
+            <div className="map-game-stat wide">
+              <span>Strikes</span>
+              <strong><span className="strike-on">{strikes}</span><span className="strike-off">/3</span></strong>
+            </div>
+          </div>
+
+          <div className="map-game-reward-strip">
+            <span>Win reward</span>
+            <strong>🪙 {mapConfig.rewards.coins}</strong>
+            <strong>⭐ {mapConfig.rewards.lp}</strong>
+            <strong>🎫 {mapConfig.rewards.credits}</strong>
+          </div>
+        </aside>
+
+        <main className="map-game-board">
+          <div className="map-game-board-top">
+            <div>
+              <span className="map-game-board-label">Blank Atlas</span>
+              <strong>Find the highlighted country</strong>
+            </div>
+            {feedback && (
+              <div className={`map-quiz-feedback ${feedback.correct ? 'correct' : 'wrong'}`}>
+                {feedback.correct ? 'Correct placement' : `${feedback.name} is highlighted`}
+              </div>
+            )}
+            <div className="map-game-timer-pill">
+              <span>{Math.ceil(timeLeft)}s</span>
+            </div>
+          </div>
+
+          <div className="map-game-timer-bar">
             <div className={`quiz-timer-fill ${timerColor}`} style={{ width: `${timerPercent}%` }} />
           </div>
-        </div>
 
-        {/* Current country prompt */}
-        {currentInfo && (
-          <div className="map-quiz-prompt">
-            <span className="map-quiz-flag">{currentInfo.flag}</span>
-            <span className="map-quiz-name">Place: {currentInfo.name}</span>
+          <div className="map-game-svg-frame">
+            <svg
+              ref={svgRef}
+              viewBox={`0 0 ${width} ${height}`}
+              className="map-quiz-svg"
+              onClick={handleClick}
+            >
+              <rect x="0" y="0" width={width} height={height} rx="24" fill="#e8dfcc" />
+              <path d={pathGen({ type: 'Sphere' })} fill="none" stroke="rgba(26,26,46,0.12)" strokeWidth="0.6" />
+              <path d={pathGen(d3.geoGraticule10())} fill="none" stroke="rgba(26,26,46,0.11)" strokeWidth="0.5" />
+
+              {/* Polygon countries */}
+              {continentFeatures.map((feat, idx) => {
+                const id = geoJsonIdMap[feat.id] || GEOJSON_ID_MAP[feat.id] || feat.id;
+                const isPlaced = placed.has(id);
+                const isHighlighted = feedback && feedback.countryId === id;
+                const isFeedbackCorrect = feedback?.correct;
+                const isCyprus = id === 'cyprus';
+
+                let fill = '#65756e';
+                let stroke = 'rgba(250,249,246,0.48)';
+                let strokeWidth = 0.7;
+                if (isPlaced && !isHighlighted) {
+                  fill = '#14b8a6';
+                  stroke = 'rgba(250,249,246,0.9)';
+                  strokeWidth = 1;
+                }
+                if (isHighlighted && isFeedbackCorrect) {
+                  fill = '#22c55e';
+                  stroke = '#f8fff7';
+                  strokeWidth = 1.4;
+                }
+                if (isHighlighted && !isFeedbackCorrect) {
+                  fill = '#e63946';
+                  stroke = '#fff1f2';
+                  strokeWidth = 1.4;
+                }
+                if (isCyprus && !isPlaced && !isHighlighted) fill = '#7a877f';
+                if (id === 'ukraine' || id === 'cyprus') {
+                  stroke = 'transparent';
+                  strokeWidth = 0;
+                }
+
+                return (
+                  <path
+                    key={`${feat.id}-${idx}`}
+                    d={pathGen(feat)}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={strokeWidth}
+                    className={`map-game-country ${isPlaced ? 'placed' : ''} ${isHighlighted ? 'highlighted' : ''}`}
+                    style={{ cursor: gameOver || feedback ? 'default' : 'crosshair' }}
+                  />
+                );
+              })}
+            </svg>
           </div>
-        )}
-
-        {/* Feedback */}
-        {feedback && (
-          <div className={`map-quiz-feedback ${feedback.correct ? 'correct' : 'wrong'}`}>
-            {feedback.correct ? '✓ Correct!' : `✗ Wrong! — ${feedback.name} is highlighted`}
-          </div>
-        )}
-
-        {/* SVG Map */}
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${width} ${height}`}
-          className="map-quiz-svg"
-          onClick={handleClick}
-        >
-          {/* Polygon countries */}
-          {continentFeatures.map((feat, idx) => {
-            const id = GEOJSON_ID_MAP[feat.id] || feat.id;
-            const isPlaced = placed.has(id);
-            const isHighlighted = feedback && feedback.countryId === id;
-            const isFeedbackCorrect = feedback?.correct;
-            const isCyprus = id === 'cyprus';
-
-            let fill = 'transparent';
-            if (isPlaced && !isHighlighted) fill = 'rgba(56, 189, 248, 0.3)';
-            if (isHighlighted && isFeedbackCorrect) fill = 'rgba(34, 197, 94, 0.5)';
-            if (isHighlighted && !isFeedbackCorrect) fill = 'rgba(239, 68, 68, 0.5)';
-            if (isCyprus && !isPlaced && !isHighlighted) fill = 'rgba(255,255,255,0.06)';
-
-            return (
-              <path
-                key={`${feat.id}-${idx}`}
-                d={pathGen(feat)}
-                fill={fill}
-                stroke={id === 'ukraine' ? 'transparent' : isCyprus ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.25)'}
-                strokeWidth={id === 'ukraine' ? 0 : isCyprus ? 0.85 : 0.5}
-                style={{ cursor: gameOver || feedback ? 'default' : 'crosshair' }}
-              />
-            );
-          })}
-
-        </svg>
+        </main>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Search, SlidersHorizontal, ArrowUpDown, ArrowUpAZ, ArrowDownAZ, X } from 'lucide-react';
-import useGameStore, { countriesData, EXCHANGE_EXCLUSIVE_IDS } from '../store/gameStore';
+import useGameStore, { countriesData, EXCHANGE_EXCLUSIVE_IDS, SPECIAL_COUNTRY_IDS } from '../store/gameStore';
+import { getRegionalCountries, getRegionalCountry, isCountryAvailableInMap } from '../utils/mapRegions';
 
 const ALL_REGIONS = countriesData.regions;
 
@@ -13,6 +14,7 @@ const SORT_OPTIONS = [
 
 export default function InventoryView() {
   const { inventory, exchangeTokens, sellCountry, redeemTokens } = useGameStore();
+  const mapRegion = useGameStore(s => s.mapRegionOverride || s.mapRegion);
   const [confirmSell, setConfirmSell] = useState(null);
   const [redeemOpen, setRedeemOpen] = useState(false);
 
@@ -30,10 +32,11 @@ export default function InventoryView() {
       .filter(([_, qty]) => qty > 0)
       .map(([id, qty]) => {
         const country = countriesData.countries.find(c => c.id === id);
-        return country ? { ...country, quantity: qty } : null;
+        if (!country || !isCountryAvailableInMap(country.id, mapRegion)) return null;
+        return { ...getRegionalCountry(country, mapRegion), quantity: qty };
       })
       .filter(Boolean),
-    [inventory]
+    [inventory, mapRegion]
   );
 
   const filtered = useMemo(() => {
@@ -109,8 +112,8 @@ export default function InventoryView() {
     setRedeemOpen(false);
   };
 
-  const redeemableCountries = countriesData.countries.filter(
-    c => !inventory[c.id] && !EXCHANGE_EXCLUSIVE_IDS.includes(c.id)
+  const redeemableCountries = getRegionalCountries(countriesData.countries, mapRegion).filter(
+    c => !inventory[c.id] && !EXCHANGE_EXCLUSIVE_IDS.includes(c.id) && !SPECIAL_COUNTRY_IDS.has(c.id)
   );
 
   const cycleSortKey = () => {
@@ -251,9 +254,13 @@ export default function InventoryView() {
                   </div>
                   <span className="inv-row-region">{country.region}</span>
                 </div>
-                <button className="inv-sell-btn" onClick={() => handleSell(country.id)}>
-                  Sell (5 🔄)
-                </button>
+                {SPECIAL_COUNTRY_IDS.has(country.id) ? (
+                  <span className="inv-qty-badge">Completion Bonus</span>
+                ) : (
+                  <button className="inv-sell-btn" onClick={() => handleSell(country.id)}>
+                    Sell (5 🔄)
+                  </button>
+                )}
               </div>
             ))}
           </>
@@ -267,7 +274,7 @@ export default function InventoryView() {
             <div className="inv-modal-icon">⚠️</div>
             <h2 className="inv-modal-title">Sell Last Copy?</h2>
             <p className="inv-modal-desc">
-              This will remove {countriesData.countries.find(c => c.id === confirmSell)?.name} from your map!
+              This will remove {getRegionalCountry(countriesData.countries.find(c => c.id === confirmSell), mapRegion)?.name} from your map!
             </p>
             <div className="inv-modal-actions">
               <button className="inv-danger-btn" onClick={confirmSellLast}>Sell Anyway</button>

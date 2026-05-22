@@ -1,13 +1,18 @@
 import { useState } from 'react';
-import useGameStore, { EXCHANGE_RECIPES, EXCHANGE_EXCLUSIVE_IDS, countriesData } from '../store/gameStore';
+import useGameStore, { EXCHANGE_RECIPES, EXCHANGE_EXCLUSIVE_IDS, SPECIAL_COUNTRY_IDS, countriesData } from '../store/gameStore';
+import { getRegionalCountry, isCountryAvailableInMap } from '../utils/mapRegions';
 
 export default function ExchangeView() {
-  const { coins, exchangeTokens, inventory, executeExchange } = useGameStore();
+  const { coins, geoPoints, exchangeTokens, inventory, executeExchange, exchangeGeoPointsForTokens } = useGameStore();
+  const mapRegion = useGameStore(s => s.mapRegionOverride || s.mapRegion);
   const [activeRecipe, setActiveRecipe] = useState(null);
   const [selectedSacrifices, setSelectedSacrifices] = useState([]);
 
   const ownedCountryIds = Object.keys(inventory).filter(
-    (id) => inventory[id] > 0 && !EXCHANGE_EXCLUSIVE_IDS.includes(id)
+    (id) => inventory[id] > 0
+      && !EXCHANGE_EXCLUSIVE_IDS.includes(id)
+      && !SPECIAL_COUNTRY_IDS.has(id)
+      && isCountryAvailableInMap(id, mapRegion)
   );
 
   const ownedCountries = [];
@@ -54,6 +59,21 @@ export default function ExchangeView() {
 
   return (
     <div className="ex-list">
+      <div className="ex-row geopoint-exchange" onClick={() => exchangeGeoPointsForTokens(5)}>
+        <span className="ex-flag">💠</span>
+        <div className="ex-info">
+          <div className="ex-name-line">
+            <span className="ex-name">GeoPoints to Exchange Token</span>
+          </div>
+          <div className="ex-reqs">
+            <span className={`ex-req ${geoPoints >= 5 ? '' : 'dim'}`}>💠 5</span>
+            <span className="ex-req">→</span>
+            <span className="ex-req">🔄 1</span>
+          </div>
+        </div>
+        <span className="ex-arrow">→</span>
+      </div>
+
       {EXCHANGE_RECIPES.map((recipe) => {
         const owned = alreadyOwned(recipe);
         const hasCoins = coins >= recipe.coinsNeeded;
@@ -117,8 +137,9 @@ export default function ExchangeView() {
                 <div className="ex-sacrifice-empty">No countries available to sacrifice</div>
               ) : (
                 ownedCountries.map(({ id, key }) => {
-                  const country = countriesData.countries.find((c) => c.id === id);
-                  if (!country) return null;
+                  const baseCountry = countriesData.countries.find((c) => c.id === id);
+                  if (!baseCountry) return null;
+                  const country = getRegionalCountry(baseCountry, mapRegion);
                   const isSelected = selectedSacrifices.includes(key);
                   return (
                     <div

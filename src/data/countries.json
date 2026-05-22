@@ -1382,7 +1382,7 @@
       "id": "georgia",
       "name": "Georgia",
       "price": 1071,
-      "region": "Central Asia",
+      "region": "Russia & Caucasus",
       "capital": "Tbilisi",
       "largest_city": "Tbilisi",
       "population": 3700000,
@@ -1394,7 +1394,7 @@
       "id": "armenia",
       "name": "Armenia",
       "price": 1077,
-      "region": "Central Asia",
+      "region": "Russia & Caucasus",
       "capital": "Yerevan",
       "largest_city": "Yerevan",
       "population": 2800000,
@@ -1406,7 +1406,7 @@
       "id": "azerbaijan",
       "name": "Azerbaijan",
       "price": 1086,
-      "region": "Central Asia",
+      "region": "Russia & Caucasus",
       "capital": "Baku",
       "largest_city": "Baku",
       "population": 10000000,
@@ -2373,6 +2373,18 @@
       "area": 26,
       "alpha2": "TV",
       "flag": "🇹🇻"
+    },
+    {
+      "id": "antarctica",
+      "name": "Antarctica",
+      "price": 0,
+      "region": "Special",
+      "capital": "Research Stations",
+      "largest_city": "McMurdo Station",
+      "population": 1000,
+      "area": 14000000,
+      "alpha2": "AQ",
+      "flag": "🏔️"
     }
   ]
 }

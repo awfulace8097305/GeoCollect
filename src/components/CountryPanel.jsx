@@ -1,13 +1,16 @@
 import useGameStore, { countriesData } from '../store/gameStore';
+import { getRegionalCountry, isCountryAvailableInMap } from '../utils/mapRegions';
 
 export default function CountryPanel() {
     const { selectedCountry, setSelectedCountry, collectedCountries, setView } = useGameStore();
+    const mapRegion = useGameStore(s => s.mapRegionOverride || s.mapRegion);
     const collectedSet = new Set(collectedCountries);
 
     if (!selectedCountry) return null;
 
-    const country = countriesData.countries.find(c => c.id === selectedCountry);
-    if (!country) return null;
+    const baseCountry = countriesData.countries.find(c => c.id === selectedCountry);
+    if (!baseCountry || !isCountryAvailableInMap(baseCountry.id, mapRegion)) return null;
+    const country = getRegionalCountry(baseCountry, mapRegion);
 
     const isCollected = collectedSet.has(selectedCountry);
 
